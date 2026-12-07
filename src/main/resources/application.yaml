@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: abccard
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+  docker:
+    compose:
+      lifecycle-management: start-only
+
+abccard:
+  # Tillåtna origins för frontend under utveckling (Vite)
+  cors-origins: http://localhost:5173,http://127.0.0.1:5173

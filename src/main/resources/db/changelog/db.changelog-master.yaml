@@ -1,0 +1,13 @@
+databaseChangeLog:
+  - include:
+      file: sql/001-schema.sql
+      relativeToChangelogFile: true
+  - include:
+      file: sql/002-seed-settings.sql
+      relativeToChangelogFile: true
+  - include:
+      file: sql/003-seed-cards.sql
+      relativeToChangelogFile: true
+  - include:
+      file: sql/004-seed-rewards.sql
+      relativeToChangelogFile: true

@@ -1,0 +1,21 @@
+package com.ment.abccard.repository;
+
+import com.ment.abccard.domain.CardText;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface CardTextRepository extends JpaRepository<CardText, Long> {
+
+    @Query("select t from CardText t join fetch t.card c where t.language = :language and c.level = :level")
+    List<CardText> findByLanguageAndLevel(@Param("language") String language, @Param("level") int level);
+
+    @Query("select t from CardText t join fetch t.card c where t.language = :language")
+    List<CardText> findByLanguage(@Param("language") String language);
+
+    @Query("select t from CardText t join fetch t.card c where c.id = :cardId and t.language = :language")
+    Optional<CardText> findByCardIdAndLanguage(@Param("cardId") Long cardId, @Param("language") String language);
+}

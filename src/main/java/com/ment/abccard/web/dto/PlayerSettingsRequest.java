@@ -1,0 +1,18 @@
+package com.ment.abccard.web.dto;
+
+import com.ment.abccard.domain.InputMode;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+/** Alla fält är valfria; bara de som skickas uppdateras. */
+public record PlayerSettingsRequest(
+        @Size(min = 1, max = 50) String name,
+        @Size(max = 32) String avatar,
+        @Pattern(regexp = "sv|en") String language,
+        @Min(1) @Max(5) Integer level,
+        Boolean soundEnabled,
+        InputMode inputMode,
+        @Min(0) @Max(50) Integer rewardEvery) {
+}
