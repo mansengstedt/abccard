@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import type { Card } from '../types'
 import { Picture } from './Picture'
 
@@ -14,7 +15,8 @@ export function WordCard({ card, flipped, shake, celebrate }: Props) {
     <div className={`card-scene ${shake ? 'shake' : ''} ${celebrate ? 'celebrate' : ''}`}>
       <div className={`card ${flipped ? 'flipped' : ''}`}>
         <div className="card-face card-front" aria-hidden={flipped}>
-          <span className={`word ${card.word.length > 7 ? 'long' : ''}`}>
+          {/* Antalet tecken styr textstorleken så att ordet alltid får plats på en rad. */}
+          <span className="word" style={{ '--len': Math.max(3, [...card.word].length) } as CSSProperties}>
             {[...card.word].map((ch, i) => (
               <span key={i} className={`letter c${i % 5}`}>
                 {ch}
