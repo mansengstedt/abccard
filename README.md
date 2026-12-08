@@ -56,7 +56,7 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
   byta bild på och ta bort användare. Administratören kan inte ta bort sig själv, och den sista administratören
   kan inte tas bort. Barnen behöver aldrig logga in.
 - **Kategorier** med symboler: 🐾 Djur, 🌳 Natur, 🍽️ Mat, 🍎 Frukt, 🥕 Grönsaker, 🏠 Hemföremål, 🤖 Maskiner,
-  🚗 Fordon, 🧸 Leksaker, 🔢 Siffror (NOLL–TIO), 👨‍👩‍👧 Familj, 👫 Kompisar, ✨ Övrigt. Under ⚙️ → *Kategorier* väljer spelaren en eller flera
+  🚗 Fordon, 🧸 Leksaker, 🔢 Siffror (NOLL–TIO), 🚩 Flaggor (de nordiska länderna), 👨‍👩‍👧 Familj, 👫 Kompisar, ✨ Övrigt. Under ⚙️ → *Kategorier* väljer spelaren en eller flera
   kategorier, eller *Alla* (default). Valda kategorier visas som symboler överst i spelet.
 - **Nivå** visas överst i spelet som en trappa med fem steg; aktuell nivå är ifylld med siffran i steget.
   **Ett kort kan ingå i flera nivåer** (t.ex. 1, 2 och 3), vilket väljs i kortadministrationen.
@@ -129,7 +129,7 @@ Layouten anpassar sig efter skärmens bredd, höjd och orientering:
 - `game_setting` – nyckel/värde-inställningar ovan
 
 En **bild** (`card.image`, `reward.image`) är antingen en emoji eller en URL/sökväg, t.ex. `/images/sol.png`.
-Ett uppladdat foto (`card_photo`) går före `card.image`. 71 kort i 13 kategorier och 12 belöningar seedas av Liquibase;
+Ett uppladdat foto (`card_photo`) går före `card.image`. 76 kort i 14 kategorier och 12 belöningar seedas av Liquibase;
 Familj och Kompisar är tomma och fylls med egna kort och foton.
 
 ## REST-API
