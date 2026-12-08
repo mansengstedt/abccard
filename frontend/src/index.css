@@ -415,13 +415,13 @@ input, select, textarea { font-size: max(16px, 1em); } /* iOS zoomar in fält me
   .avatar { width: 96px; height: 96px; }
 }
 
-/* Surfplatta (iPad) och stora skärmar: allt större */
-@media (min-width: 768px) and (min-height: 700px) {
+/* Surfplatta (iPad) och stora skärmar med gott om höjd: allt större */
+@media (min-width: 768px) and (min-height: 1000px) {
   html { font-size: 18px; }
   .game { --card-max: 640px; --chrome: 420px; }
-  .game.mode-symbol { --chrome: 500px; }
-  .game.has-hints { --chrome: 600px; }
-  .game.mode-symbol.has-hints { --chrome: 720px; }
+  .game.mode-symbol { --chrome: 530px; }
+  .game.has-hints { --chrome: 740px; }
+  .game.mode-symbol.has-hints { --chrome: 780px; }
   .topbar { padding: 1rem 1.5rem; }
   .topbar .avatar { width: 56px !important; height: 56px !important; }
   .icon-btn { width: 60px; height: 60px; font-size: 1.8rem; }
@@ -448,9 +448,10 @@ input, select, textarea { font-size: max(16px, 1em); } /* iOS zoomar in fält me
   .progress { font-size: 2.4rem; }
 }
 
-/* Liggande läge (telefon på sidan, iPad liggande, datorskärm):
-   kortet till vänster och styrningen till höger, så att kortet kan bli stort fast höjden är låg. */
-@media (orientation: landscape) and (min-aspect-ratio: 5/4) {
+/* Telefon i liggande läge (låg höjd): kortet till vänster och styrningen till höger.
+   Dator och iPad använder alltid den centrerade enkolumnslayouten; där krymper kortet i stället
+   när fönstret är lågt, så att layouten aldrig hoppar när fönstret ändrar storlek. */
+@media (orientation: landscape) and (max-height: 560px) {
   .play-area {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -539,11 +540,11 @@ input, select, textarea { font-size: max(16px, 1em); } /* iOS zoomar in fält me
 /* Kortet krymper aldrig under 240 px; visas ledtråden på en liten telefon scrollas den fram i stället. */
 .game { --card-w: clamp(240px, min(92vw, calc((100dvh - var(--chrome)) * 4 / 3)), var(--card-max)); }
 .answer-form { width: min(92vw, max(var(--card-w), 340px)); }
-@media (min-width: 768px) and (min-height: 700px) {
+@media (min-width: 768px) and (min-height: 1000px) {
   .answer-form { width: min(92vw, max(var(--card-w), 480px)); }
 }
 /* Liggande: definieras sist så att de vinner över reglerna ovan (media queries ger ingen högre specificitet). */
-@media (orientation: landscape) and (min-aspect-ratio: 5/4) {
+@media (orientation: landscape) and (max-height: 560px) {
   .game { --card-w: clamp(200px, min(52vw, calc((100dvh - var(--chrome)) * 4 / 3)), var(--card-max)); }
   .answer-form { width: min(100%, 560px); }
   /* Stjärnor och presenter på en rad så att höjden räcker till kortet */
@@ -553,3 +554,81 @@ input, select, textarea { font-size: max(16px, 1em); } /* iOS zoomar in fält me
 
 /* Fel som uppstår medan ett kort visas (t.ex. ingen kontakt med servern) */
 .game-error { background: #ffe3e7; border-radius: 14px; padding: 0.5rem 1rem; text-align: center; cursor: pointer; }
+
+/* Liggande läge, rättning för breda fönster:
+   - kolumnerna hålls ihop och centreras (justify-content) i stället för att spridas ut över hela bredden
+   - högerkolumnen centreras på höjden mot kortet med två flexibla tomrader ovanför och under */
+@media (orientation: landscape) and (max-height: 560px) {
+  .play-area {
+    grid-template-columns: auto minmax(320px, 560px);
+    justify-content: center;
+    grid-template-areas:
+      'card .'
+      'card top'
+      'card actions'
+      'card form'
+      'card error'
+      'card hints'
+      'card .';
+    grid-template-rows: 1fr auto auto auto auto auto 1fr;
+    align-content: stretch;
+    flex: 1;
+  }
+  .game { display: flex; flex-direction: column; }
+  .card-scene, .card-placeholder { grid-row: 1 / -1; align-self: center; }
+  .game-error { grid-area: error; }
+  .hint-panel { align-self: center; }
+}
+
+/* Platshållartexten centreras på höjden: fast höjd och samma storlek på tom text som på platshållaren */
+.answer-input { height: 3.4rem; line-height: normal; }
+.answer-input:placeholder-shown { font-size: 1rem; letter-spacing: 0; }
+@media (min-width: 768px) and (min-height: 1000px) { .answer-input { height: 4.2rem; } }
+@media (orientation: landscape) and (max-height: 560px) { .answer-input { height: 2.6rem; } }
+
+/* =====================================================================
+   KORTETS STORLEK = DET UTRYMME SOM BLIR KVAR
+   Spelsidan är en kolumn (flex) som fyller fönstrets höjd. Kortrutan (.card-slot) tar det som blir
+   över när toppfält, knappar, svarsfält, ledtråd och presenthylla fått sin plats. Kortet blir så stort
+   som ryms i rutan med formatet 4:3 (container queries), max 640 px brett. Därför behövs ingen
+   gissning av höjder, och layouten hoppar inte när fönstret ändrar storlek.
+   ===================================================================== */
+.game { display: flex; flex-direction: column; }
+.play-area { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; }
+.card-slot {
+  flex: 1 1 0;
+  min-height: 190px;                  /* under detta får sidan scrolla i stället (små telefoner) */
+  width: 100%;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+.card-slot .card-scene,
+.card-slot .card-placeholder {
+  width: min(100cqw, 100cqh * 4 / 3, var(--card-max));
+}
+.answer-form { width: min(92vw, 560px); }
+@media (min-width: 768px) and (min-height: 1000px) { .answer-form { width: min(92vw, 620px); } }
+
+/* Telefon liggande: kortrutan till vänster över hela höjden, styrningen till höger */
+@media (orientation: landscape) and (max-height: 560px) {
+  .play-area {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(260px, 1fr);
+    grid-template-areas:
+      'card .'
+      'card top'
+      'card actions'
+      'card form'
+      'card error'
+      'card hints'
+      'card .';
+    grid-template-rows: 1fr auto auto auto auto auto 1fr;
+    align-items: center;
+    justify-items: center;
+  }
+  .card-slot { grid-area: card; grid-row: 1 / -1; height: 100%; min-height: 0; }
+  .answer-form { width: min(100%, 420px); }
+}
+/* På bredare skärmar får kortet bli upp till 640 px; höjden i kortrutan sätter den faktiska gränsen. */
+@media (min-width: 768px) { .game { --card-max: 640px; } }

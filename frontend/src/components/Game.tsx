@@ -249,11 +249,14 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
           </button>
         </div>
 
-        {card ? (
-          <WordCard card={card} mode={mode} flipped={flipped} shake={shake} celebrate={solved} />
-        ) : (
-          <div className="card-placeholder">{error ?? t.loading}</div>
-        )}
+        {/* Rutan fyller utrymmet mellan knapparna; kortet anpassar sig till rutans bredd och höjd. */}
+        <div className="card-slot">
+          {card ? (
+            <WordCard card={card} mode={mode} flipped={flipped} shake={shake} celebrate={solved} />
+          ) : (
+            <div className="card-placeholder">{error ?? t.loading}</div>
+          )}
+        </div>
 
         {card && (
           <div className="card-actions">
