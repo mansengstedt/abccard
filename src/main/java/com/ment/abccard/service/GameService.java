@@ -18,10 +18,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
@@ -48,14 +50,18 @@ public class GameService {
     }
 
     /**
-     * Slumpar fram nästa kort för språk och nivå. Det föregående kortet (excludeCardId) undviks
-     * om det finns fler kort på nivån.
+     * Slumpar fram nästa kort för språk, nivå och (valfritt) kategorier. Det föregående kortet
+     * (excludeCardId) undviks om det finns fler kort att välja på.
      */
     @Transactional(readOnly = true)
-    public CardDto nextCard(String language, int level, Long excludeCardId) {
-        List<CardText> candidates = cardTexts.findByLanguageAndLevel(language, level);
+    public CardDto nextCard(String language, int level, Long excludeCardId, Collection<String> categories) {
+        List<CardText> candidates = categories == null || categories.isEmpty()
+                ? cardTexts.findByLanguageAndLevel(language, level)
+                : cardTexts.findByLanguageAndLevelAndCategories(language, level,
+                categories.stream().map(c -> c.trim().toUpperCase(Locale.ROOT)).toList());
         if (candidates.isEmpty()) {
-            throw new NotFoundException("Det finns inga kort för språk " + language + " och nivå " + level);
+            throw new NotFoundException("Det finns inga kort för språk " + language + " och nivå " + level
+                    + (categories == null || categories.isEmpty() ? "" : " i valda kategorier"));
         }
         if (excludeCardId != null && candidates.size() > 1) {
             candidates = candidates.stream().filter(t -> !t.getCard().getId().equals(excludeCardId)).toList();
@@ -72,11 +78,11 @@ public class GameService {
         CardText correct = cardTexts.findByCardIdAndLanguage(cardId, language)
                 .orElseThrow(() -> new NotFoundException("Kort " + cardId + " finns inte för språk " + language));
         int level = correct.getCard().getLevel();
-        String correctImage = correct.getCard().getImage();
+        String correctImage = correct.getCard().displayImage();
 
         List<CardText> others = new ArrayList<>(cardTexts.findByLanguage(language).stream()
                 .filter(t -> !t.getCard().getId().equals(cardId))
-                .filter(t -> !Objects.equals(t.getCard().getImage(), correctImage))
+                .filter(t -> !Objects.equals(t.getCard().displayImage(), correctImage))
                 .toList());
         Collections.shuffle(others);
         others.sort(Comparator.comparingInt(t -> Math.abs(t.getCard().getLevel() - level)));
@@ -87,8 +93,8 @@ public class GameService {
         Set<String> usedImages = new HashSet<>(Set.of(correctImage));
         for (CardText t : others) {
             if (options.size() > wanted) break;
-            if (usedImages.add(t.getCard().getImage())) {
-                options.add(new HintOptionDto(t.getCard().getId(), t.getCard().getImage()));
+            if (usedImages.add(t.getCard().displayImage())) {
+                options.add(new HintOptionDto(t.getCard().getId(), t.getCard().displayImage()));
             }
         }
         Collections.shuffle(options);

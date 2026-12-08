@@ -6,6 +6,8 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import java.util.List;
+
 /** Alla fält är valfria; bara de som skickas uppdateras. */
 public record PlayerSettingsRequest(
         @Size(min = 1, max = 50) String name,
@@ -14,5 +16,7 @@ public record PlayerSettingsRequest(
         @Min(1) @Max(5) Integer level,
         Boolean soundEnabled,
         InputMode inputMode,
-        @Min(0) @Max(50) Integer rewardEvery) {
+        @Min(0) @Max(50) Integer rewardEvery,
+        /** Kategorikoder att visa. Tom lista = alla kategorier. null = oförändrat. */
+        List<String> categories) {
 }

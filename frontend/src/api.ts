@@ -1,4 +1,16 @@
-import type { AnswerResult, Card, GameSettings, HintOption, Language, Player, PlayerUpdate, Reward } from './types'
+import type {
+  AdminCard,
+  AnswerResult,
+  Card,
+  CardInput,
+  Category,
+  GameSettings,
+  HintOption,
+  Language,
+  Player,
+  PlayerUpdate,
+  Reward,
+} from './types'
 
 export class ApiError extends Error {
   readonly status: number
@@ -72,9 +84,12 @@ export const api = {
   photoUrl: (id: number) => `/api/players/${id}/photo`,
   rewards: (id: number, language: Language) => request<Reward[]>(`/players/${id}/rewards?language=${language}`),
 
-  nextCard: (language: Language, level: number, excludeCardId?: number) => {
+  categories: (language: Language) => request<Category[]>(`/categories?language=${language}`),
+
+  nextCard: (language: Language, level: number, excludeCardId?: number, categories: string[] = []) => {
     const params = new URLSearchParams({ language, level: String(level) })
     if (excludeCardId != null) params.set('excludeCardId', String(excludeCardId))
+    categories.forEach((c) => params.append('categories', c))
     return request<Card>(`/game/next?${params}`)
   },
   hint: (cardId: number, language: Language) =>
@@ -86,4 +101,16 @@ export const api = {
     selectedCardId?: number
     spokenText?: string
   }) => request<AnswerResult>('/game/answer', json('POST', body)),
+
+  // Kortadministration (ändringar kräver inloggad administratör)
+  cards: () => request<AdminCard[]>('/cards'),
+  createCard: async (card: CardInput) => (await request<AdminCard[]>('/cards', json('POST', [card])))[0],
+  updateCard: (id: number, card: Partial<CardInput>) => request<AdminCard>(`/cards/${id}`, json('PUT', card)),
+  deleteCard: (id: number) => request<void>(`/cards/${id}`, { method: 'DELETE' }),
+  setCardPhoto: (id: number, photo: File) => {
+    const form = new FormData()
+    form.append('photo', photo)
+    return request<AdminCard>(`/cards/${id}/photo`, { method: 'PUT', body: form })
+  },
+  deleteCardPhoto: (id: number) => request<AdminCard>(`/cards/${id}/photo`, { method: 'DELETE' }),
 }

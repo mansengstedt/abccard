@@ -16,10 +16,12 @@ export interface Player {
   correctSinceReward: number
   /** Administratör: loggar in med lösenord, kan ta bort användare och kan även spela. */
   admin: boolean
+  /** Valda kategorikoder. Tom lista = alla kategorier. */
+  categories: string[]
 }
 
 export type PlayerUpdate = Partial<
-  Pick<Player, 'name' | 'avatar' | 'language' | 'level' | 'soundEnabled' | 'inputMode' | 'rewardEvery'>
+  Pick<Player, 'name' | 'avatar' | 'language' | 'level' | 'soundEnabled' | 'inputMode' | 'rewardEvery' | 'categories'>
 >
 
 export interface Card {
@@ -54,4 +56,29 @@ export interface GameSettings {
   speechMaxDistance: number
   defaultRewardEvery: number
   maxPlayers: number
+}
+
+export interface Category {
+  code: string
+  name: string
+}
+
+/** Kort så som administratören ser det. */
+export interface AdminCard {
+  id: number
+  level: number
+  category: string
+  /** Bilden som visas: foto-URL om foto finns, annars emoji. */
+  image: string
+  /** Reservbild (emoji eller URL) när inget foto finns. */
+  emoji: string
+  hasPhoto: boolean
+  words: Partial<Record<Language, string>>
+}
+
+export interface CardInput {
+  level: number
+  category: string
+  image: string
+  words: Partial<Record<Language, string>>
 }

@@ -6,6 +6,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "player")
@@ -58,6 +60,13 @@ public class Player {
     /** Lösenordshash (bara för administratörer). */
     @Column(name = "password_hash")
     private String passwordHash;
+
+    /** Valda kategorier. Tom mängd = alla kategorier (default). */
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(name = "player_category",
+            joinColumns = @JoinColumn(name = "player_id"),
+            inverseJoinColumns = @JoinColumn(name = "category_id"))
+    private Set<Category> categories = new HashSet<>();
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

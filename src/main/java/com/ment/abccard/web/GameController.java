@@ -26,8 +26,9 @@ public class GameController {
     @GetMapping("/next")
     public CardDto next(@RequestParam @Pattern(regexp = "sv|en") String language,
                         @RequestParam @Min(1) @Max(5) int level,
-                        @RequestParam(required = false) Long excludeCardId) {
-        return service.nextCard(language, level, excludeCardId);
+                        @RequestParam(required = false) Long excludeCardId,
+                        @RequestParam(required = false) List<String> categories) {
+        return service.nextCard(language, level, excludeCardId, categories);
     }
 
     @GetMapping("/cards/{cardId}/hint")

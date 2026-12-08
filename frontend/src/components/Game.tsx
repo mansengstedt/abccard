@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../api'
 import { pick, texts } from '../i18n'
 import { speak, stopSpeaking } from '../speech'
-import type { Card, HintOption, Player, PlayerUpdate, Reward } from '../types'
+import type { Card, Category, HintOption, Player, PlayerUpdate, Reward } from '../types'
 import { HintPanel } from './HintPanel'
 import { PlayerAvatar } from './PlayerAvatar'
 import { RewardOverlay } from './RewardOverlay'
@@ -15,6 +15,7 @@ const SHAKE_MS = 600
 
 interface Props {
   player: Player
+  categories: Category[]
   photoVersion: number
   onUpdatePlayer: (update: PlayerUpdate) => Promise<void>
   onSetProgress: (correctSinceReward: number) => void
@@ -24,7 +25,7 @@ interface Props {
   onExit: () => void
 }
 
-export function Game({ player, photoVersion, onUpdatePlayer, onSetProgress, onChangePicture, onLogout, onExit }: Props) {
+export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetProgress, onChangePicture, onLogout, onExit }: Props) {
   const t = texts[player.language]
   const [card, setCard] = useState<Card | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -52,12 +53,16 @@ export function Game({ player, photoVersion, onUpdatePlayer, onSetProgress, onCh
     [player.language, player.soundEnabled],
   )
 
+  // Sträng som beroende, så att ett nytt kort bara hämtas när urvalet faktiskt ändras.
+  const categoryKey = player.categories.join(',')
+
   const loadNext = useCallback(async () => {
     clearTimer()
     stopSpeaking()
     setBusy(true)
     try {
-      const next = await api.nextCard(player.language, player.level, cardRef.current?.id)
+      const selected = categoryKey ? categoryKey.split(',') : []
+      const next = await api.nextCard(player.language, player.level, cardRef.current?.id, selected)
       setCard(next)
       setError(null)
     } catch (e) {
@@ -70,7 +75,7 @@ export function Game({ player, photoVersion, onUpdatePlayer, onSetProgress, onCh
       setWrongIds(new Set())
       setBusy(false)
     }
-  }, [player.language, player.level, t])
+  }, [player.language, player.level, categoryKey, t])
 
   // Nytt kort när språk eller nivå ändras (och vid start).
   useEffect(() => {
@@ -141,6 +146,11 @@ export function Game({ player, photoVersion, onUpdatePlayer, onSetProgress, onCh
         </button>
         <span className="level-badge">
           {t.level} {player.level}
+          {player.categories.length > 0 &&
+            ` · ${categories
+              .filter((c) => player.categories.includes(c.code))
+              .map((c) => c.name)
+              .join(', ')}`}
         </span>
         <div className="topbar-actions">
           <button
@@ -219,6 +229,7 @@ export function Game({ player, photoVersion, onUpdatePlayer, onSetProgress, onCh
         <SettingsPanel
           t={t}
           player={player}
+          categories={categories}
           onChange={(u) => void onUpdatePlayer(u)}
           onChangePicture={() => {
             setShowSettings(false)

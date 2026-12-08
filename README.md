@@ -52,6 +52,11 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
   spela som vanligt, logga ut (🚪 i spelet eller *Logga ut* på startsidan), byta lösenord och i *Ändra*-läget
   byta bild på och ta bort användare. Administratören kan inte ta bort sig själv, och den sista administratören
   kan inte tas bort. Barnen behöver aldrig logga in.
+- **Kategorier**: Djur, Natur, Mat, Frukt, Grönsaker, Hemföremål, Maskiner, Fordon, Leksaker, Familj, Kompisar, Övrigt.
+  Under ⚙️ → *Kategorier* väljer spelaren en eller flera kategorier, eller *Alla* (default).
+- **Kortadministration** (inloggad administratör → *🃏 Kort*): filtrera på kategori/nivå, skapa nya kort, ändra ord,
+  nivå, kategori och emoji, ta bort kort samt **koppla ett foto till ett kort**. Fotot visas i stället för emojin, både
+  på kortets baksida och som ledtrådsbild. Passar bra för Familj och Kompisar, t.ex. kortet MAMMA med ett foto på mamma.
 - **Kort** med ord på framsidan (versaler, färgglada bokstäver) och bild på baksidan, 3D-vändning.
 - **Knappar under kortet**: 🔄 *Visa baksidan* och 💡 *Visa en ledtråd*.
 - **Ledtråd**: N bilder (N = `hint.image.count` i DB) varav en är rätt. Bilder från samma nivå föredras.
@@ -75,13 +80,17 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
 ## Datamodell
 
 - `player` – namn, foto (bytea) eller emoji-avatar, roll (`PLAYER`/`ADMIN`), lösenordshash (admin), språk, nivå, ljud, svarsläge, belöningsintervall
-- `card` – nivå (1–5) och bild
+- `card` – nivå (1–5), kategori, emoji/bild-URL och `photo_updated_at` (satt när foto finns)
+- `card_photo` – uppladdat foto per kort (egen tabell så att bilddata inte läses i onödan)
+- `category` – kategorier med namn på svenska och engelska och sorteringsordning
+- `player_category` – spelarens valda kategorier (inga rader = alla)
 - `card_text` – ordet per språk (`sv`, `en`)
 - `reward`, `player_reward` – belöningar och vad varje spelare har samlat
 - `game_setting` – nyckel/värde-inställningar ovan
 
 En **bild** (`card.image`, `reward.image`) är antingen en emoji eller en URL/sökväg, t.ex. `/images/sol.png`.
-Lägg egna bilder i `frontend/public/images/`. 40 kort (8 per nivå) och 12 belöningar seedas av Liquibase.
+Ett uppladdat foto (`card_photo`) går före `card.image`. 60 kort i 12 kategorier och 12 belöningar seedas av Liquibase;
+Familj och Kompisar är tomma och fylls med egna kort och foton.
 
 ## REST-API
 
@@ -89,18 +98,23 @@ Lägg egna bilder i `frontend/public/images/`. 40 kort (8 per nivå) och 12 bel�
 |-------|--------|-------------|
 | GET | `/api/players` | Lista spelare |
 | POST | `/api/players` (multipart: `name`, `avatar?`, `photo?`) | Skapa spelare |
-| PUT | `/api/players/{id}` | Uppdatera inställningar (alla fält valfria) |
+| PUT | `/api/players/{id}` | Uppdatera inställningar (alla fält valfria; `categories: []` = alla) |
 | PUT | `/api/players/{id}/photo` (multipart) | Byt foto |
 | GET | `/api/players/{id}/photo` | Hämta foto |
 | DELETE | `/api/players/{id}` | Ta bort spelare (**admin**) |
 | DELETE | `/api/players/{id}/photo` | Ta bort foto, använd figur |
 | GET | `/api/players/{id}/rewards?language=sv` | Insamlade belöningar |
-| GET | `/api/game/next?language=sv&level=1&excludeCardId=` | Slumpa nästa kort |
+| GET | `/api/categories?language=sv` | Kategorier |
+| GET | `/api/game/next?language=sv&level=1&excludeCardId=&categories=ANIMALS&categories=FRUIT` | Slumpa nästa kort (utan `categories` = alla) |
 | GET | `/api/game/cards/{id}/hint?language=sv` | Ledtrådsbilder |
 | POST | `/api/game/answer` | Rätta svar: `{playerId, cardId, language, selectedCardId}` eller `{…, spokenText}` |
 | GET | `/api/cards` | Lista alla kort |
-| POST | `/api/cards` | Ladda in kort (**admin**), t.ex. `[{"level":1,"image":"☀️","words":{"sv":"SOL","en":"SUN"}}]` |
+| POST | `/api/cards` | Ladda in kort (**admin**), t.ex. `[{"level":1,"category":"NATURE","image":"☀️","words":{"sv":"SOL","en":"SUN"}}]` |
+| PUT | `/api/cards/{id}` | Ändra kort (**admin**), alla fält valfria |
 | DELETE | `/api/cards/{id}` | Ta bort kort (**admin**) |
+| GET | `/api/cards/{id}/photo` | Kortets foto |
+| PUT | `/api/cards/{id}/photo` (multipart `photo`) | Koppla foto till kort (**admin**) |
+| DELETE | `/api/cards/{id}/photo` | Ta bort fotot (**admin**) |
 | GET | `/api/auth/me` | Inloggad administratör (200) eller ingen (204); sätter CSRF-cookien |
 | POST | `/api/auth/login` | `{playerId, password}` |
 | POST | `/api/auth/logout` | Logga ut |

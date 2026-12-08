@@ -16,6 +16,7 @@ interface Props {
   onDelete: (player: Player) => Promise<void>
   onChangePicture: (player: Player) => void
   onChangePassword: () => void
+  onOpenCards: () => void
   onLogout: () => void
 }
 
@@ -44,6 +45,9 @@ export function PlayerSelect(props: Props) {
       {admin && (
         <div className="admin-bar">
           <span>🔑 {t.loggedInAs(admin.name)}</span>
+          <button className="btn small" onClick={props.onOpenCards}>
+            🃏 {t.cards}
+          </button>
           <button className="btn link" onClick={props.onChangePassword}>
             {t.changePassword}
           </button>

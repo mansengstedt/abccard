@@ -1,24 +1,33 @@
 package com.ment.abccard.service;
 
 import com.ment.abccard.domain.Card;
+import com.ment.abccard.domain.CardPhoto;
+import com.ment.abccard.repository.CardPhotoRepository;
 import com.ment.abccard.repository.CardRepository;
 import com.ment.abccard.web.dto.CardAdminDto;
 import com.ment.abccard.web.dto.CardImportRequest;
+import com.ment.abccard.web.dto.CardUpdateRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
-/** Administration av kort: lista och ladda in nya kort med text och bild på flera språk. */
+/** Administration av kort: lista, ladda in, ändra, ta bort och koppla foto. */
 @Service
 @Transactional
 public class CardService {
 
     private final CardRepository cards;
+    private final CardPhotoRepository photos;
+    private final CategoryService categories;
 
-    public CardService(CardRepository cards) {
+    public CardService(CardRepository cards, CardPhotoRepository photos, CategoryService categories) {
         this.cards = cards;
+        this.photos = photos;
+        this.categories = categories;
     }
 
     @Transactional(readOnly = true)
@@ -30,17 +39,79 @@ public class CardService {
         return requests.stream().map(this::create).toList();
     }
 
+    public CardAdminDto update(Long id, CardUpdateRequest req) {
+        Card card = get(id);
+        if (req.level() != null) card.setLevel(req.level());
+        if (req.category() != null) card.setCategory(categories.get(req.category()));
+        if (req.image() != null) card.setImage(req.image().trim());
+        if (req.words() != null) {
+            req.words().forEach((language, word) -> {
+                String lang = normalizeLanguage(language);
+                if (word == null || word.isBlank()) {
+                    card.getTexts().removeIf(t -> t.getLanguage().equals(lang));
+                } else {
+                    card.putText(lang, normalizeWord(word));
+                }
+            });
+        }
+        return CardAdminDto.from(cards.saveAndFlush(card));
+    }
+
     public void delete(Long id) {
-        Card card = cards.findById(id).orElseThrow(() -> new NotFoundException("Kort " + id + " finns inte"));
-        cards.delete(card);
+        cards.delete(get(id));
+    }
+
+    /** Koppla ett foto till kortet. Fotot visas i stället för emojin, både på baksidan och som ledtråd. */
+    public CardAdminDto setPhoto(Long id, byte[] photo, String contentType) {
+        if (photo == null || photo.length == 0) {
+            throw new IllegalArgumentException("Fotot saknas");
+        }
+        if (contentType == null || !contentType.startsWith("image/")) {
+            throw new IllegalArgumentException("Fotot måste vara en bild");
+        }
+        Card card = get(id);
+        photos.save(new CardPhoto(card.getId(), photo, contentType));
+        card.setPhotoUpdatedAt(Instant.now());
+        return CardAdminDto.from(card);
+    }
+
+    public CardAdminDto deletePhoto(Long id) {
+        Card card = get(id);
+        photos.deleteById(card.getId());
+        card.setPhotoUpdatedAt(null);
+        return CardAdminDto.from(card);
+    }
+
+    @Transactional(readOnly = true)
+    public CardPhoto photo(Long id) {
+        return photos.findById(id).orElseThrow(() -> new NotFoundException("Kort " + id + " har inget foto"));
     }
 
     private CardAdminDto create(CardImportRequest req) {
         Card card = new Card();
         card.setLevel(req.level());
+        card.setCategory(categories.get(req.category()));
         card.setImage(req.image().trim());
-        req.words().forEach((language, word) ->
-                card.putText(language.trim().toLowerCase(Locale.ROOT), word.trim().toUpperCase(Locale.ROOT)));
+        for (Map.Entry<String, String> e : req.words().entrySet()) {
+            if (e.getValue() != null && !e.getValue().isBlank()) {
+                card.putText(normalizeLanguage(e.getKey()), normalizeWord(e.getValue()));
+            }
+        }
+        if (card.getTexts().isEmpty()) {
+            throw new IllegalArgumentException("Kortet måste ha minst ett ord");
+        }
         return CardAdminDto.from(cards.save(card));
+    }
+
+    private Card get(Long id) {
+        return cards.findById(id).orElseThrow(() -> new NotFoundException("Kort " + id + " finns inte"));
+    }
+
+    private static String normalizeLanguage(String language) {
+        return language.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static String normalizeWord(String word) {
+        return word.trim().toUpperCase(Locale.ROOT);
     }
 }

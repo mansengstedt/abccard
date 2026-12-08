@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { api } from './api'
+import { AdminCards } from './components/AdminCards'
 import { ChangePasswordDialog } from './components/ChangePasswordDialog'
 import { Game } from './components/Game'
 import { LoginDialog } from './components/LoginDialog'
 import { PlayerSelect } from './components/PlayerSelect'
 import { ProfilePictureDialog } from './components/ProfilePictureDialog'
 import { texts } from './i18n'
-import type { Language, Player, PlayerUpdate } from './types'
+import type { Category, Language, Player, PlayerUpdate } from './types'
 
 const browserLanguage: Language = navigator.language?.toLowerCase().startsWith('sv') ? 'sv' : 'en'
 
@@ -20,8 +21,15 @@ export default function App() {
   const [changingPassword, setChangingPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [photoVersion, setPhotoVersion] = useState(() => Date.now())
+  const [categories, setCategories] = useState<Category[]>([])
+  const [showCards, setShowCards] = useState(false)
 
-  const t = texts[current?.language ?? admin?.language ?? browserLanguage]
+  const language = current?.language ?? admin?.language ?? browserLanguage
+  const t = texts[language]
+
+  useEffect(() => {
+    api.categories(language).then(setCategories).catch(() => setCategories([]))
+  }, [language])
 
   useEffect(() => {
     // /auth/me först: den sätter CSRF-cookien som behövs för alla ändrande anrop.
@@ -65,6 +73,7 @@ export default function App() {
       await api.logout()
     } finally {
       setAdmin(null)
+      setShowCards(false)
       if (current?.admin) setCurrent(null)
       await api.me().catch(() => null) // ny CSRF-cookie efter utloggning
     }
@@ -113,6 +122,7 @@ export default function App() {
         <Game
           key={current.id}
           player={current}
+          categories={categories}
           photoVersion={photoVersion}
           onUpdatePlayer={updatePlayer}
           onSetProgress={(n) => setCurrent((c) => (c ? { ...c, correctSinceReward: n } : c))}
@@ -126,6 +136,10 @@ export default function App() {
         {dialogs}
       </>
     )
+  }
+
+  if (showCards && admin) {
+    return <AdminCards t={t} language={language} categories={categories} onBack={() => setShowCards(false)} />
   }
 
   return (
@@ -159,6 +173,7 @@ export default function App() {
         }}
         onChangePicture={setPictureFor}
         onChangePassword={() => setChangingPassword(true)}
+        onOpenCards={() => setShowCards(true)}
         onLogout={() => void logout()}
       />
       {dialogs}

@@ -1,5 +1,6 @@
 package com.ment.abccard.service;
 
+import com.ment.abccard.domain.Category;
 import com.ment.abccard.domain.Player;
 import com.ment.abccard.domain.Role;
 import com.ment.abccard.repository.PlayerRepository;
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 @Service
 @Transactional
@@ -22,13 +24,15 @@ public class PlayerService {
     private final PlayerRewardRepository playerRewards;
     private final SettingsService settings;
     private final AccessGuard access;
+    private final CategoryService categories;
 
     public PlayerService(PlayerRepository players, PlayerRewardRepository playerRewards, SettingsService settings,
-                         AccessGuard access) {
+                         AccessGuard access, CategoryService categories) {
         this.players = players;
         this.playerRewards = playerRewards;
         this.settings = settings;
         this.access = access;
+        this.categories = categories;
     }
 
     @Transactional(readOnly = true)
@@ -61,6 +65,14 @@ public class PlayerService {
         if (req.rewardEvery() != null) {
             p.setRewardEvery(req.rewardEvery());
             p.setCorrectSinceReward(0);
+        }
+        if (req.categories() != null) {
+            Set<Category> selected = categories.resolve(req.categories());
+            p.getCategories().clear();
+            // Alla valda = inget filter, så att nya kategorier automatiskt kommer med.
+            if (selected.size() < categories.count()) {
+                p.getCategories().addAll(selected);
+            }
         }
         return PlayerDto.from(p);
     }

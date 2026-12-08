@@ -1,7 +1,11 @@
 package com.ment.abccard.web.dto;
 
 import com.ment.abccard.domain.InputMode;
+import com.ment.abccard.domain.Category;
 import com.ment.abccard.domain.Player;
+
+import java.util.Comparator;
+import java.util.List;
 
 public record PlayerDto(
         Long id,
@@ -14,10 +18,16 @@ public record PlayerDto(
         InputMode inputMode,
         int rewardEvery,
         int correctSinceReward,
-        boolean admin) {
+        boolean admin,
+        /** Valda kategorikoder. Tom lista = alla. */
+        List<String> categories) {
 
     public static PlayerDto from(Player p) {
         return new PlayerDto(p.getId(), p.getName(), p.getAvatar(), p.hasPhoto(), p.getLanguage(), p.getLevel(),
-                p.isSoundEnabled(), p.getInputMode(), p.getRewardEvery(), p.getCorrectSinceReward(), p.isAdmin());
+                p.isSoundEnabled(), p.getInputMode(), p.getRewardEvery(), p.getCorrectSinceReward(), p.isAdmin(),
+                p.getCategories().stream()
+                        .sorted(Comparator.comparingInt(Category::getSortOrder))
+                        .map(Category::getCode)
+                        .toList());
     }
 }

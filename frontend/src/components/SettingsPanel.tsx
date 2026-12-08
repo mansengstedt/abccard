@@ -1,18 +1,30 @@
 import type { Texts } from '../i18n'
-import type { InputMode, Language, Player, PlayerUpdate } from '../types'
+import type { Category, InputMode, Language, Player, PlayerUpdate } from '../types'
 
 const REWARD_OPTIONS = [0, 3, 5, 10]
 
 interface Props {
   t: Texts
   player: Player
+  categories: Category[]
   onChange: (update: PlayerUpdate) => void
   onChangePicture: () => void
   onClose: () => void
 }
 
 /** Språk, nivå, ljud, svarsläge och belöningsintervall för vald spelare. */
-export function SettingsPanel({ t, player, onChange, onChangePicture, onClose }: Props) {
+/**
+ * Växla en kategori. Tom lista betyder "alla". Från "alla" ger ett klick bara den kategorin;
+ * avmarkeras den sista, eller markeras alla, blir det "alla" igen.
+ */
+export function toggleCategory(selected: string[], code: string, all: Category[]): string[] {
+  if (selected.length === 0) return [code]
+  const next = selected.includes(code) ? selected.filter((c) => c !== code) : [...selected, code]
+  if (next.length === 0 || next.length >= all.length) return []
+  return all.map((c) => c.code).filter((c) => next.includes(c))
+}
+
+export function SettingsPanel({ t, player, categories, onChange, onChangePicture, onClose }: Props) {
   return (
     <div className="overlay" onClick={onClose}>
       <div className="panel settings" onClick={(e) => e.stopPropagation()}>
@@ -43,6 +55,27 @@ export function SettingsPanel({ t, player, onChange, onChangePicture, onClose }:
             {[1, 2, 3, 4, 5].map((n) => (
               <button key={n} className={player.level === n ? 'active' : ''} onClick={() => onChange({ level: n })}>
                 {n}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="setting">
+          <span>{t.categories}</span>
+          <div className="segmented">
+            <button
+              className={player.categories.length === 0 ? 'active' : ''}
+              onClick={() => onChange({ categories: [] })}
+            >
+              {t.all}
+            </button>
+            {categories.map((c) => (
+              <button
+                key={c.code}
+                className={player.categories.includes(c.code) ? 'active' : ''}
+                onClick={() => onChange({ categories: toggleCategory(player.categories, c.code, categories) })}
+              >
+                {c.name}
               </button>
             ))}
           </div>
