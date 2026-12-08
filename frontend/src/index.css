@@ -632,3 +632,87 @@ input, select, textarea { font-size: max(16px, 1em); } /* iOS zoomar in fält me
 }
 /* På bredare skärmar får kortet bli upp till 640 px; höjden i kortrutan sätter den faktiska gränsen. */
 @media (min-width: 768px) { .game { --card-max: 640px; } }
+
+/* =====================================================================
+   INSTÄLLNINGAR – kompakt och mobilanpassad
+   Knappar och text ca 20 % lägre än i övriga appen, korta inställningar på en rad
+   (etikett till vänster, val till höger) och Klar-knappen alltid synlig längst ned.
+   ===================================================================== */
+.panel.settings {
+  font-size: 0.85rem;
+  gap: 0.7rem;
+  padding: 1rem 1.1rem 0;
+  width: min(560px, 100%);
+}
+.settings h2 { font-size: 1.25rem; }
+.settings .setting { gap: 0.3rem; }
+.settings .setting > span, .settings .setting > label { font-size: 0.8rem; color: var(--muted); }
+.settings .segmented { gap: 0.3rem; }
+.settings .segmented button {
+  font-size: 0.85rem;
+  padding: 0.3rem 0.7rem;
+  min-height: 34px;
+  min-width: 38px;
+  border-width: 2px;
+}
+.settings .segmented.nowrap { flex-wrap: nowrap; }
+.settings .segmented.nowrap button { flex: 1 1 0; padding-left: 0.4rem; padding-right: 0.4rem; white-space: nowrap; }
+.settings .btn { font-size: 0.9rem; padding: 0.45rem 1rem; }
+.settings .btn.small { font-size: 0.85rem; padding: 0.35rem 0.7rem; min-height: 34px; }
+.settings .mode-choice { min-width: 56px; font-size: 1.1rem; }
+.settings .mode-choice .abc-icon { font-size: 1rem; }
+
+/* Etikett och val på samma rad */
+.settings .setting.inline { flex-direction: row; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.settings .setting.inline > span { flex-shrink: 0; }
+
+/* Namn + kamera */
+.settings .name-photo { display: flex; align-items: flex-end; gap: 0.5rem; }
+.settings .name-photo .setting { flex: 1; min-width: 0; }
+.settings .name-row input { font-size: 1rem; padding: 0.35rem 0.7rem; border-radius: 12px; }
+.settings .name-photo > .btn { font-size: 1.1rem; min-height: 38px; }
+
+/* Nivå: siffror och trappa på samma rad */
+.settings .level-row { display: flex; align-items: center; gap: 0.6rem; }
+.settings .level-row .level-stairs { flex-shrink: 0; }
+
+/* Belöning: val och nollställ på samma rad */
+.settings .reward-row { display: flex; align-items: center; gap: 0.5rem; }
+.settings .reward-row .segmented { flex: 1; }
+.settings .reset-rewards { flex-shrink: 0; align-self: auto; }
+
+/* Röst: väljare, test och tips på en rad; reglagen bredvid varandra */
+.settings .voice-row select { font-size: 0.9rem; padding: 0.35rem 0.6rem; min-height: 36px; }
+.settings .voice-sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+.settings .slider { font-size: 1rem; gap: 0.35rem; }
+
+/* Klar alltid synlig */
+.settings-footer {
+  position: sticky; bottom: 0; margin: 0 -1.1rem; padding: 0.6rem 1.1rem max(0.8rem, env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), var(--card) 35%);
+  display: flex; justify-content: center;
+}
+.settings-footer .btn { width: min(100%, 320px); }
+
+/* Tooltip (ℹ️) */
+.info-tip { position: relative; display: inline-flex; }
+.info-tip-button { border: 0; background: none; font-size: 1.2rem; padding: 0 0.2rem; min-height: 36px; }
+.info-tip-bubble {
+  position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 5;
+  width: min(300px, 80vw); padding: 0.6rem 0.8rem; border-radius: 12px;
+  background: var(--ink); color: white; font-size: 0.8rem; font-weight: 600; line-height: 1.35;
+  text-transform: none; box-shadow: var(--shadow);
+}
+
+/* Smala telefoner: språknamnen förkortas inte, men raderna får bryta om det behövs */
+@media (max-width: 380px) {
+  .settings .setting.inline { flex-wrap: wrap; }
+  .settings .voice-sliders { grid-template-columns: 1fr; gap: 0.2rem; }
+}
+/* Stora skärmar: något luftigare */
+@media (min-width: 768px) and (min-height: 1000px) {
+  .panel.settings { font-size: 0.9rem; }
+}
+.settings .voice-picker { min-width: 0; }
+.settings .slider { min-width: 0; }
+.settings .slider input { min-width: 0; width: 100%; }

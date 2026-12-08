@@ -20,7 +20,6 @@ interface Props {
   onClose: () => void
 }
 
-/** Språk, nivå, ljud, svarsläge och belöningsintervall för vald spelare. */
 /**
  * Växla en kategori. Tom lista betyder "alla". Från "alla" ger ett klick bara den kategorin;
  * avmarkeras den sista, eller markeras alla, blir det "alla" igen.
@@ -74,13 +73,15 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
       <div className="panel settings" onClick={(e) => e.stopPropagation()}>
         <h2>{t.settings}</h2>
 
-        <NameField t={t} name={player.name} onSave={(name) => onChange({ name })} />
+        {/* Namn och profilbild på samma rad */}
+        <div className="setting-row name-photo">
+          <NameField t={t} name={player.name} onSave={(name) => onChange({ name })} />
+          <button className="btn secondary small" onClick={onChangePicture} aria-label={t.changePicture} title={t.changePicture}>
+            📷
+          </button>
+        </div>
 
-        <button className="btn secondary" onClick={onChangePicture}>
-          📷 {t.changePicture}
-        </button>
-
-        <div className="setting">
+        <div className="setting inline">
           <span>{t.language}</span>
           <div className="segmented">
             {(['sv', 'en'] as Language[]).map((l) => (
@@ -95,39 +96,41 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
           </div>
         </div>
 
-        <div className="setting">
+        <div className="setting inline">
           <span>{t.cardMode}</span>
           <div className="segmented">
             {(
               [
-                ['TEXT', <AbcIcon />, t.modeText],
-                ['SYMBOL', <span aria-hidden>🖼️</span>, t.modeSymbol],
-              ] as [CardMode, ReactNode, string][]
-            ).map(([mode, icon, label]) => (
+                ['TEXT', <AbcIcon />, t.modeText, t.modeTextHelp],
+                ['SYMBOL', <span aria-hidden>🖼️</span>, t.modeSymbol, t.modeSymbolHelp],
+              ] as [CardMode, ReactNode, string, string][]
+            ).map(([mode, icon, label, help]) => (
               <button
                 key={mode}
                 className={`mode-choice ${player.cardMode === mode ? 'active' : ''}`}
                 aria-label={label}
-                title={label}
+                title={`${label}: ${help}`}
                 onClick={() => onChange({ cardMode: mode })}
               >
                 {icon}
               </button>
             ))}
           </div>
-          <small className="muted">{player.cardMode === 'TEXT' ? t.modeTextHelp : t.modeSymbolHelp}</small>
         </div>
 
-        <div className="setting">
+        {/* Nivåsiffror och trappan på samma rad */}
+        <div className="setting inline">
           <span>{t.level}</span>
-          <div className="segmented">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} className={player.level === n ? 'active' : ''} onClick={() => onChange({ level: n })}>
-                {n}
-              </button>
-            ))}
+          <div className="level-row">
+            <div className="segmented">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button key={n} className={player.level === n ? 'active' : ''} onClick={() => onChange({ level: n })}>
+                  {n}
+                </button>
+              ))}
+            </div>
+            <LevelStairs level={player.level} t={t} size={0.7} />
           </div>
-          <LevelStairs level={player.level} t={t} />
         </div>
 
         <div className="setting">
@@ -151,10 +154,14 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
           </div>
         </div>
 
-        <div className="setting">
+        <div className="setting inline">
           <span>{t.sound}</span>
           <div className="segmented">
-            <button className={player.soundEnabled ? 'active' : ''} onClick={() => onChange({ soundEnabled: true })}>
+            <button
+              className={player.soundEnabled ? 'active' : ''}
+              aria-label={t.sound}
+              onClick={() => onChange({ soundEnabled: true })}
+            >
               🔊
             </button>
             <button className={!player.soundEnabled ? 'active' : ''} onClick={() => onChange({ soundEnabled: false })}>
@@ -172,31 +179,35 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
 
         <div className="setting">
           <span>{t.rewardEvery}</span>
-          <div className="segmented">
-            {REWARD_OPTIONS.map((n) => (
+          <div className="reward-row">
+            <div className="segmented nowrap">
+              {REWARD_OPTIONS.map((n) => (
+                <button
+                  key={n}
+                  className={player.rewardEvery === n ? 'active' : ''}
+                  onClick={() => onChange({ rewardEvery: n })}
+                >
+                  {n === 0 ? t.off : n}
+                </button>
+              ))}
+            </div>
+            {(rewardCount > 0 || player.correctSinceReward > 0) && (
               <button
-                key={n}
-                className={player.rewardEvery === n ? 'active' : ''}
-                onClick={() => onChange({ rewardEvery: n })}
+                className="btn secondary small reset-rewards"
+                aria-label={t.resetRewards}
+                title={t.resetRewards}
+                onClick={() => confirmUpper(t.confirmResetRewards(player.name, rewardCount)) && onResetRewards()}
               >
-                {n === 0 ? t.off : `${n} ${n === 1 ? t.word : t.words}`}
+                🗑️ {rewardCount}
               </button>
-            ))}
+            )}
           </div>
         </div>
 
-        {(rewardCount > 0 || player.correctSinceReward > 0) && (
-          <button
-            className="btn secondary small reset-rewards"
-            onClick={() => confirmUpper(t.confirmResetRewards(player.name, rewardCount)) && onResetRewards()}
-          >
-            🗑️ {t.resetRewards} ({rewardCount})
-          </button>
-        )}
-
+        {/* Alla tre svarssätt på samma rad; tal är inte klart än */}
         <div className="setting">
           <span>{t.answerWith}</span>
-          <div className="segmented">
+          <div className="segmented nowrap">
             {(
               [
                 ['CLICK', t.modeClick],
@@ -208,6 +219,7 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
                 key={mode}
                 className={player.inputMode === mode ? 'active' : ''}
                 disabled={mode !== 'CLICK'}
+                title={mode !== 'CLICK' ? t.comingSoon : undefined}
                 onClick={() => onChange({ inputMode: mode })}
               >
                 {label}
@@ -216,9 +228,11 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
           </div>
         </div>
 
-        <button className="btn primary" onClick={onClose}>
-          {t.done}
-        </button>
+        <div className="settings-footer">
+          <button className="btn primary" onClick={onClose}>
+            {t.done}
+          </button>
+        </div>
       </div>
     </div>
   )

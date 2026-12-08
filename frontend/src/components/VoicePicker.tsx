@@ -10,6 +10,7 @@ import {
   type VoiceSettings,
 } from '../speech'
 import type { Language } from '../types'
+import { InfoTip } from './InfoTip'
 
 /** Välj röst, hastighet och tonhöjd för uppläsningen. Sparas i webbläsaren per språk. */
 export function VoicePicker({ t, language }: { t: Texts; language: Language }) {
@@ -29,7 +30,6 @@ export function VoicePicker({ t, language }: { t: Texts; language: Language }) {
   }
 
   const test = (s: VoiceSettings = settings) => speak(t.voiceSample, language, true, s)
-  const hasGoodVoice = voices.some((v) => voiceQuality(v) === 'good')
 
   if (voices.length === 0) {
     return <p className="muted">{t.noVoices}</p>
@@ -58,7 +58,9 @@ export function VoicePicker({ t, language }: { t: Texts; language: Language }) {
         <button type="button" className="btn small" aria-label={t.testVoice} title={t.testVoice} onClick={() => test()}>
           ▶️
         </button>
+        <InfoTip label={t.voiceTipTitle} text={t.voiceTip} />
       </div>
+      <div className="voice-sliders">
       <label className="slider">
         <span>🐢</span>
         <input
@@ -87,7 +89,7 @@ export function VoicePicker({ t, language }: { t: Texts; language: Language }) {
         />
         <span>🎵</span>
       </label>
-      {!hasGoodVoice && <p className="muted voice-tip">{t.voiceTip}</p>}
+      </div>
     </div>
   )
 }
