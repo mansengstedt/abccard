@@ -85,6 +85,28 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
   längst ned, tillsammans med stjärnor som visar hur nära nästa belöning man är.
   Under ⚙️ → *Nollställ presenter* tas spelarens presenter bort och räkningen börjar om från noll.
 
+## Mobil och iPad
+
+Layouten anpassar sig efter skärmens bredd, höjd och orientering:
+
+| Enhet | Layout |
+|-------|--------|
+| Telefon stående | En kolumn. Kortets storlek räknas från både bredd och synlig höjd (`dvh`), min 240 px. Visas ledtråden på en liten telefon scrollas den fram. |
+| Telefon liggande | Kortet till vänster, knappar/svar/ledtråd till höger; kompakt topp och presenthylla. |
+| iPad stående | Större text (18 px bas), knappar, ledtrådar och kort (upp till 640 px). |
+| iPad liggande / dator | Som liggande telefon men i surfplattestorlek. |
+
+- **Safe areas**: marginaler för notch, rundade hörn och hemindikator (`viewport-fit=cover`, `env(safe-area-inset-*)`).
+- **Pekskärm**: stora tryckytor (minst 44 px), ingen dubbeltryck-zoom (`touch-action: manipulation`), ingen meny vid
+  långt tryck på bilder, ingen "dra för att uppdatera". Fält har minst 16 px text så att iOS inte zoomar in.
+  Zoom med två fingrar är tillåten (tillgänglighet).
+- **Inställningar och kortformulär** öppnas som ett blad nerifrån på telefon.
+- **Ljud på iPhone/iPad**: Safari spelar bara upp tal som startats av ett tryck; talsyntesen låses upp vid första trycket.
+  Fel svar ger en kort vibration på Android.
+- **Installera på hemskärmen** (helskärm, egen ikon): Safari → Dela → *Lägg till på hemskärmen*, eller Chrome på
+  Android → *Installera app*. Se `frontend/public/manifest.webmanifest` och ikonerna i `frontend/public/`.
+  Testa på telefonen via `http://<datorns-ip>:5173` (samma nätverk).
+
 ## Konfiguration i databasen (`game_setting`)
 
 | Nyckel | Default | Betydelse |

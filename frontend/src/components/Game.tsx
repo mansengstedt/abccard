@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../api'
 import { pick, texts } from '../i18n'
-import { speak, stopSpeaking } from '../speech'
+import { speak, stopSpeaking, vibrate } from '../speech'
 import type { Card, CardMode, Category, HintOption, Player, PlayerUpdate, Reward } from '../types'
 import { AbcIcon } from './AbcIcon'
 import { CategoryIcons } from './CategoryIcons'
@@ -125,6 +125,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
         selectedCardId: choice.option?.cardId,
         typedText: choice.typedText,
       })
+      setError(null)
       onSetProgress(result.correctSinceReward)
       if (result.correct) {
         setSolved(true)
@@ -144,6 +145,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
         setShake(true)
         window.setTimeout(() => setShake(false), SHAKE_MS)
         say(pick(t.wrongPhrases))
+        vibrate()
       }
     } catch {
       setError(t.error)
@@ -164,6 +166,11 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
     requestAnimationFrame(() => inputRef.current?.setSelectionRange(selectionStart, selectionEnd))
   }
 
+  // På små skärmar: scrolla fram ledtråden när den visas.
+  useEffect(() => {
+    if (hints) document.querySelector('.hint-panel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [hints])
+
   const resetRewards = async () => {
     try {
       const updated = await api.resetRewards(player.id)
@@ -180,7 +187,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
   }
 
   return (
-    <div className="game">
+    <div className={`game mode-${mode.toLowerCase()} ${hints ? 'has-hints' : ''}`}>
       <header className="topbar">
         <button className="player-chip" onClick={onExit} title={t.changePlayer}>
           <PlayerAvatar player={player} size={44} version={photoVersion} />
@@ -292,6 +299,12 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
               ✔️ {t.answer}
             </button>
           </form>
+        )}
+
+        {card && error && (
+          <p className="error game-error" role="alert" onClick={() => setError(null)}>
+            ⚠️ {error}
+          </p>
         )}
 
         {card && hints && (
