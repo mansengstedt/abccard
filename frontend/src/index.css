@@ -716,3 +716,31 @@ input, select, textarea { font-size: max(16px, 1em); } /* iOS zoomar in fält me
 .settings .voice-picker { min-width: 0; }
 .settings .slider { min-width: 0; }
 .settings .slider input { min-width: 0; width: 100%; }
+
+/* ---------- bakåt, två lägesknappar och framåt alltid på en rad ---------- */
+.above-card { flex-wrap: nowrap; }
+.above-card > * { flex-shrink: 0; }
+/* Telefon i stående läge: knappbredden följer skärmbredden så att alla fyra får plats (4 × 20vw + mellanrum). */
+@media (max-width: 480px) and (orientation: portrait) {
+  .above-card { gap: 0.5rem; }
+  .mode-switch { gap: 0.5rem; }
+  .mode-switch button, .next-btn.icon-only {
+    width: min(88px, 20vw); min-width: 0; height: 58px; padding: 0; font-size: 1.8rem;
+  }
+  .mode-switch .abc-icon { font-size: 1.5rem; }
+}
+
+/* ---------- ledtrådsorden alltid på en rad, över hela bredden ---------- */
+/* Panelen är ett flex-barn i en centrerad kolumn och krymper annars till innehållets bredd. */
+.hint-panel:has(.word-option) { align-self: stretch; width: 100%; }
+.hint-options:has(.word-option) { flex-wrap: nowrap; width: 100%; gap: 0.6rem; }
+/* Knapparna delar på bredden men blir aldrig smalare än sitt ord (min-content), så orden kapas inte. */
+.hint-options .hint-option.word-option {
+  flex: 1 1 auto; min-width: min-content; max-width: 260px; padding: 0 0.6rem; white-space: nowrap;
+}
+/* Telefon i stående läge: textstorleken följer skärmbredden så att tre ord ryms bredvid varandra. */
+@media (max-width: 480px) and (orientation: portrait) {
+  .hint-options:has(.word-option) { gap: 0.4rem; }
+  .hint-options .hint-option.word-option { height: 60px; padding: 0 0.35rem; }
+  .hint-options .word-option .hint-word { font-size: clamp(0.9rem, 4.4vw, 1.5rem); letter-spacing: 0.02em; }
+}
