@@ -125,6 +125,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
         selectedCardId: choice.option?.cardId,
         typedText: choice.typedText,
       })
+      setError(null)
       onSetProgress(result.correctSinceReward)
       if (result.correct) {
         setSolved(true)
@@ -298,6 +299,12 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
               ✔️ {t.answer}
             </button>
           </form>
+        )}
+
+        {card && error && (
+          <p className="error game-error" role="alert" onClick={() => setError(null)}>
+            ⚠️ {error}
+          </p>
         )}
 
         {card && hints && (

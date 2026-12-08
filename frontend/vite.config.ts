@@ -9,7 +9,10 @@ export default defineConfig({
     host: true,
     port: 5173,
     proxy: {
-      '/api': 'http://localhost:8199',
+      // changeOrigin: false behåller Host-headern (t.ex. 192.168.1.20:5173 när man spelar från mobilen).
+      // Med Vites standard för en sträng (changeOrigin: true) ser backend Host=localhost:8199 men
+      // Origin=http://192.168.1.20:5173 och nekar alla POST/PUT/DELETE som otillåtna CORS-anrop (403).
+      '/api': { target: 'http://localhost:8199', changeOrigin: false },
     },
   },
 })

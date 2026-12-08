@@ -550,3 +550,6 @@ input, select, textarea { font-size: max(16px, 1em); } /* iOS zoomar in fält me
   .shelf { flex-direction: row; justify-content: center; gap: 1rem; padding-top: 0.3rem; }
   .hint-options { gap: 0.8rem; }
 }
+
+/* Fel som uppstår medan ett kort visas (t.ex. ingen kontakt med servern) */
+.game-error { background: #ffe3e7; border-radius: 14px; padding: 0.5rem 1rem; text-align: center; cursor: pointer; }
