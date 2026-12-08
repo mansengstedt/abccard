@@ -80,6 +80,18 @@ const sv = {
   answer: 'Svara',
   whichWord: 'Vilket ord passar bilden?',
   word: 'ord',
+  resetRewards: 'Nollställ presenter',
+  confirmResetRewards: (name: string, n: number) =>
+    `Ta bort ${name}s ${n} ${n === 1 ? 'present' : 'presenter'} och börja om från noll?`,
+  voice: 'Röst',
+  voiceAuto: (name: string) => `Automatiskt (${name})`,
+  testVoice: 'Testa rösten',
+  voiceRate: 'Hastighet',
+  voicePitch: 'Tonhöjd',
+  voiceSample: 'Bravo, det var rätt! Sol.',
+  noVoices: 'Webbläsaren har ingen svensk röst.',
+  voiceTip:
+    'Tips: bättre svenska röster finns i macOS under Systeminställningar → Hjälpmedel → Uppläst innehåll → Systemröst → Hantera röster → Svenska (Alva, Klara eller Oskar, Förbättrad/Premium). Starta om webbläsaren efteråt. I Microsoft Edge finns naturliga röster (Sofie, Mattias) direkt.',
 }
 
 export type Texts = typeof sv
@@ -164,6 +176,18 @@ const en: Texts = {
   answer: 'Answer',
   whichWord: 'Which word matches the picture?',
   word: 'word',
+  resetRewards: 'Reset presents',
+  confirmResetRewards: (name: string, n: number) =>
+    `Remove ${name}'s ${n} ${n === 1 ? 'present' : 'presents'} and start over from zero?`,
+  voice: 'Voice',
+  voiceAuto: (name: string) => `Automatic (${name})`,
+  testVoice: 'Test the voice',
+  voiceRate: 'Speed',
+  voicePitch: 'Pitch',
+  voiceSample: 'Bravo, that was right! Sun.',
+  noVoices: 'The browser has no English voice.',
+  voiceTip:
+    'Tip: better voices are available in macOS under System Settings → Accessibility → Spoken Content → System Voice → Manage Voices (Enhanced/Premium). Restart the browser afterwards. Microsoft Edge has natural voices built in.',
 }
 
 export const texts: Record<Language, Texts> = { sv, en }

@@ -1,4 +1,7 @@
+import type { ReactNode } from 'react'
 import type { Texts } from '../i18n'
+import { AbcIcon } from './AbcIcon'
+import { VoicePicker } from './VoicePicker'
 import type { CardMode, Category, InputMode, Language, Player, PlayerUpdate } from '../types'
 
 const REWARD_OPTIONS = [0, 1, 3, 5, 10]
@@ -9,6 +12,9 @@ interface Props {
   categories: Category[]
   onChange: (update: PlayerUpdate) => void
   onChangePicture: () => void
+  /** Antal insamlade presenter; knappen för att nollställa visas bara när det finns något att nollställa. */
+  rewardCount: number
+  onResetRewards: () => void
   onClose: () => void
 }
 
@@ -24,7 +30,7 @@ export function toggleCategory(selected: string[], code: string, all: Category[]
   return all.map((c) => c.code).filter((c) => next.includes(c))
 }
 
-export function SettingsPanel({ t, player, categories, onChange, onChangePicture, onClose }: Props) {
+export function SettingsPanel({ t, player, categories, onChange, onChangePicture, rewardCount, onResetRewards, onClose }: Props) {
   return (
     <div className="overlay" onClick={onClose}>
       <div className="panel settings" onClick={(e) => e.stopPropagation()}>
@@ -54,16 +60,18 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
           <div className="segmented">
             {(
               [
-                ['TEXT', `🔤 ${t.modeText}`],
-                ['SYMBOL', `🖼️ ${t.modeSymbol}`],
-              ] as [CardMode, string][]
-            ).map(([mode, label]) => (
+                ['TEXT', <AbcIcon />, t.modeText],
+                ['SYMBOL', <span aria-hidden>🖼️</span>, t.modeSymbol],
+              ] as [CardMode, ReactNode, string][]
+            ).map(([mode, icon, label]) => (
               <button
                 key={mode}
-                className={player.cardMode === mode ? 'active' : ''}
+                className={`mode-choice ${player.cardMode === mode ? 'active' : ''}`}
+                aria-label={label}
+                title={label}
                 onClick={() => onChange({ cardMode: mode })}
               >
-                {label}
+                {icon}
               </button>
             ))}
           </div>
@@ -114,6 +122,13 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
           </div>
         </div>
 
+        {player.soundEnabled && (
+          <div className="setting">
+            <span>{t.voice}</span>
+            <VoicePicker t={t} language={player.language} />
+          </div>
+        )}
+
         <div className="setting">
           <span>{t.rewardEvery}</span>
           <div className="segmented">
@@ -128,6 +143,15 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
             ))}
           </div>
         </div>
+
+        {(rewardCount > 0 || player.correctSinceReward > 0) && (
+          <button
+            className="btn secondary small reset-rewards"
+            onClick={() => window.confirm(t.confirmResetRewards(player.name, rewardCount)) && onResetRewards()}
+          >
+            🗑️ {t.resetRewards} ({rewardCount})
+          </button>
+        )}
 
         <div className="setting">
           <span>{t.answerWith}</span>

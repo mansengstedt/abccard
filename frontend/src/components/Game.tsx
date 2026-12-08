@@ -3,6 +3,7 @@ import { api, ApiError } from '../api'
 import { pick, texts } from '../i18n'
 import { speak, stopSpeaking } from '../speech'
 import type { Card, CardMode, Category, HintOption, Player, PlayerUpdate, Reward } from '../types'
+import { AbcIcon } from './AbcIcon'
 import { HintPanel } from './HintPanel'
 import { PlayerAvatar } from './PlayerAvatar'
 import { RewardOverlay } from './RewardOverlay'
@@ -161,6 +162,16 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
     requestAnimationFrame(() => inputRef.current?.setSelectionRange(selectionStart, selectionEnd))
   }
 
+  const resetRewards = async () => {
+    try {
+      const updated = await api.resetRewards(player.id)
+      setRewards([])
+      onSetProgress(updated.correctSinceReward)
+    } catch {
+      setError(t.error)
+    }
+  }
+
   const closeReward = () => {
     setReward(null)
     void loadNext()
@@ -205,21 +216,31 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
           <div className="segmented mode-switch" role="group" aria-label={t.cardMode}>
             <button
               className={mode === 'TEXT' ? 'active' : ''}
-              title={t.modeTextHelp}
+              title={`${t.modeText}: ${t.modeTextHelp}`}
+              aria-label={t.modeText}
+              aria-pressed={mode === 'TEXT'}
               onClick={() => void onUpdatePlayer({ cardMode: 'TEXT' })}
             >
-              🔤 {t.modeText}
+              <AbcIcon />
             </button>
             <button
               className={mode === 'SYMBOL' ? 'active' : ''}
-              title={t.modeSymbolHelp}
+              title={`${t.modeSymbol}: ${t.modeSymbolHelp}`}
+              aria-label={t.modeSymbol}
+              aria-pressed={mode === 'SYMBOL'}
               onClick={() => void onUpdatePlayer({ cardMode: 'SYMBOL' })}
             >
-              🖼️ {t.modeSymbol}
+              <span aria-hidden>🖼️</span>
             </button>
           </div>
-          <button className="btn next-btn" onClick={() => void loadNext()} disabled={busy && !card}>
-            {t.nextCard} <span aria-hidden>➡️</span>
+          <button
+            className="btn next-btn icon-only"
+            title={t.nextCard}
+            aria-label={t.nextCard}
+            onClick={() => void loadNext()}
+            disabled={busy && !card}
+          >
+            <span aria-hidden>➡️</span>
           </button>
         </div>
 
@@ -305,6 +326,8 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
             setShowSettings(false)
             onChangePicture()
           }}
+          rewardCount={rewards.length}
+          onResetRewards={() => void resetRewards()}
           onClose={() => setShowSettings(false)}
         />
       )}

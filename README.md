@@ -76,6 +76,7 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
   svarsläge (Klick; Tal och Tal+klick visas men är avstängda i v1).
 - **Belöningar**: efter X rätt får barnet ett föremål (glass, ballong, nalle …) som sparas och visas på hyllan
   längst ned, tillsammans med stjärnor som visar hur nära nästa belöning man är.
+  Under ⚙️ → *Nollställ presenter* tas spelarens presenter bort och räkningen börjar om från noll.
 
 ## Konfiguration i databasen (`game_setting`)
 
@@ -113,6 +114,7 @@ Familj och Kompisar är tomma och fylls med egna kort och foton.
 | DELETE | `/api/players/{id}` | Ta bort spelare (**admin**) |
 | DELETE | `/api/players/{id}/photo` | Ta bort foto, använd figur |
 | GET | `/api/players/{id}/rewards?language=sv` | Insamlade belöningar |
+| DELETE | `/api/players/{id}/rewards` | Nollställ presenter och räknaren mot nästa present |
 | GET | `/api/categories?language=sv` | Kategorier |
 | GET | `/api/game/next?language=sv&level=1&excludeCardId=&categories=ANIMALS&categories=FRUIT` | Slumpa nästa kort (utan `categories` = alla) |
 | GET | `/api/game/cards/{id}/hint?language=sv&mode=TEXT` | Ledtråd: bilder (`mode=TEXT`) eller ord (`mode=SYMBOL`) |

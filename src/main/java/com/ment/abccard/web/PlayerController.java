@@ -80,6 +80,12 @@ public class PlayerController {
         return service.rewards(id, language);
     }
 
+    /** Tar bort alla presenter och nollställer räknaren mot nästa present. */
+    @DeleteMapping("/{id}/rewards")
+    public PlayerDto resetRewards(@PathVariable Long id) {
+        return service.resetRewards(id);
+    }
+
     private static byte[] bytes(MultipartFile f) throws IOException {
         return f == null || f.isEmpty() ? null : f.getBytes();
     }

@@ -85,6 +85,7 @@ export const api = {
   deletePhoto: (id: number) => request<Player>(`/players/${id}/photo`, { method: 'DELETE' }),
   photoUrl: (id: number) => `/api/players/${id}/photo`,
   rewards: (id: number, language: Language) => request<Reward[]>(`/players/${id}/rewards?language=${language}`),
+  resetRewards: (id: number) => request<Player>(`/players/${id}/rewards`, { method: 'DELETE' }),
 
   categories: (language: Language) => request<Category[]>(`/categories?language=${language}`),
 

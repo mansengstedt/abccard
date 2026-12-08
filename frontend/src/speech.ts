@@ -7,42 +7,119 @@ import type { Language } from './types'
 
 const LOCALES: Record<Language, string> = { sv: 'sv-SE', en: 'en-GB' }
 
-let voices: SpeechSynthesisVoice[] = []
-
-function loadVoices() {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
-  voices = window.speechSynthesis.getVoices()
+/** Röstinställningar per språk, sparade i webbläsaren (rösterna skiljer sig mellan enheter). */
+export interface VoiceSettings {
+  /** voiceURI för vald röst; tom = bästa tillgängliga. */
+  voiceUri: string
+  /** Talhastighet, 0.7–1.2. */
+  rate: number
+  /** Tonhöjd, 0.8–1.3. 1.0 låter naturligast för de flesta röster. */
+  pitch: number
 }
 
-if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+const DEFAULT_SETTINGS: VoiceSettings = { voiceUri: '', rate: 0.95, pitch: 1.0 }
+
+let voices: SpeechSynthesisVoice[] = []
+const listeners = new Set<() => void>()
+
+function supported() {
+  return typeof window !== 'undefined' && 'speechSynthesis' in window
+}
+
+function loadVoices() {
+  if (!supported()) return
+  voices = window.speechSynthesis.getVoices()
+  listeners.forEach((l) => l())
+}
+
+if (supported()) {
   loadVoices()
   window.speechSynthesis.addEventListener('voiceschanged', loadVoices)
 }
 
-/** Föredra lokala, "trevliga" röster för språket om de finns. */
-function voiceFor(language: Language): SpeechSynthesisVoice | undefined {
-  const locale = LOCALES[language]
-  const prefix = language
-  const candidates = voices.filter((v) => v.lang === locale || v.lang.toLowerCase().startsWith(prefix))
-  const preferred = ['Alva', 'Klara', 'Samantha', 'Karen', 'Serena', 'Google']
-  return (
-    candidates.find((v) => preferred.some((p) => v.name.includes(p))) ??
-    candidates.find((v) => v.localService) ??
-    candidates[0]
-  )
+/** Anropas när webbläsaren har laddat (fler) röster. Returnerar en funktion som avregistrerar. */
+export function onVoicesChanged(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
 }
 
-export function speak(text: string, language: Language, enabled: boolean) {
-  if (!enabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return
+/**
+ * Grov kvalitetspoäng utifrån röstens namn. Neurala/förbättrade röster låter betydligt mer naturliga:
+ * macOS "Förbättrad"/"Premium"/"Enhanced", Edge "… Online (Natural)", Chrome "Google …".
+ */
+function quality(v: SpeechSynthesisVoice): number {
+  const n = v.name.toLowerCase()
+  let score = 0
+  if (/(natural|neural|online)/.test(n)) score += 6
+  if (/(premium)/.test(n)) score += 5
+  if (/(enhanced|förbättrad|forbattrad|improved)/.test(n)) score += 4
+  if (n.includes('google')) score += 2
+  if (/(compact|kompakt|eloquence)/.test(n)) score -= 3
+  // Roliga specialröster i macOS (Bells, Bubbles, …) passar inte här.
+  if (/(bells|bubbles|bad news|good news|boing|jester|organ|superstar|trinoids|whisper|wobble|zarvox|cellos)/.test(n)) score -= 10
+  return score
+}
+
+/** Röster för språket, bäst först. */
+export function voicesFor(language: Language): SpeechSynthesisVoice[] {
+  const locale = LOCALES[language].toLowerCase()
+  return voices
+    .filter((v) => v.lang.replace('_', '-').toLowerCase().startsWith(language))
+    .sort(
+      (a, b) =>
+        quality(b) - quality(a) ||
+        Number(b.lang.replace('_', '-').toLowerCase() === locale) - Number(a.lang.replace('_', '-').toLowerCase() === locale) ||
+        a.name.localeCompare(b.name),
+    )
+}
+
+export function voiceQuality(v: SpeechSynthesisVoice): 'good' | 'ok' {
+  return quality(v) >= 4 ? 'good' : 'ok'
+}
+
+const storageKey = (language: Language) => `abccard.voice.${language}`
+
+export function loadVoiceSettings(language: Language): VoiceSettings {
+  try {
+    const raw = localStorage.getItem(storageKey(language))
+    return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_SETTINGS }
+  } catch {
+    return { ...DEFAULT_SETTINGS }
+  }
+}
+
+export function saveVoiceSettings(language: Language, settings: VoiceSettings) {
+  try {
+    localStorage.setItem(storageKey(language), JSON.stringify(settings))
+  } catch {
+    /* t.ex. privat läge – inställningen gäller då bara tills sidan laddas om */
+  }
+}
+
+function voiceFor(language: Language, settings: VoiceSettings): SpeechSynthesisVoice | undefined {
+  const candidates = voicesFor(language)
+  return candidates.find((v) => v.voiceURI === settings.voiceUri) ?? candidates[0]
+}
+
+/**
+ * Läser upp texten. Varje mening blir ett eget yttrande, vilket ger naturligare betoning
+ * än en lång mening med flera utrop.
+ */
+export function speak(text: string, language: Language, enabled: boolean, override?: VoiceSettings) {
+  if (!enabled || !supported()) return
   const synth = window.speechSynthesis
   synth.cancel()
-  const utterance = new SpeechSynthesisUtterance(text)
-  utterance.lang = LOCALES[language]
-  const voice = voiceFor(language)
-  if (voice) utterance.voice = voice
-  utterance.rate = 0.9
-  utterance.pitch = 1.15
-  synth.speak(utterance)
+  const settings = override ?? loadVoiceSettings(language)
+  const voice = voiceFor(language, settings)
+  const sentences = text.match(/[^.!?]+[.!?]*/g)?.map((x) => x.trim()).filter(Boolean) ?? [text]
+  for (const sentence of sentences) {
+    const utterance = new SpeechSynthesisUtterance(sentence)
+    utterance.lang = voice?.lang ?? LOCALES[language]
+    if (voice) utterance.voice = voice
+    utterance.rate = settings.rate
+    utterance.pitch = settings.pitch
+    synth.speak(utterance)
+  }
 }
 
 export function stopSpeaking() {

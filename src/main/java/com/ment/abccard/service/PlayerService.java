@@ -121,6 +121,18 @@ public class PlayerService {
         return playerRewards.findByPlayerId(id).stream().map(pr -> RewardDto.from(pr, language)).toList();
     }
 
+    /**
+     * Nollställer spelarens presenter och räknaren mot nästa present. Som övriga inställningar kräver det
+     * ingen inloggning för barn, men en administratörs profil kräver inloggad administratör.
+     */
+    public PlayerDto resetRewards(Long id) {
+        Player p = get(id);
+        access.requireCanActAs(p);
+        playerRewards.deleteByPlayerId(id);
+        p.setCorrectSinceReward(0);
+        return PlayerDto.from(p);
+    }
+
     Player get(Long id) {
         return players.findById(id).orElseThrow(() -> new NotFoundException("Användare " + id + " finns inte"));
     }
