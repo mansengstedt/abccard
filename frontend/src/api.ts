@@ -8,8 +8,20 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api${path}`, init)
+/** CSRF-token som Spring Security lägger i cookien XSRF-TOKEN. */
+function csrfToken(): string | undefined {
+  const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/)
+  return match ? decodeURIComponent(match[1]) : undefined
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const method = (init.method ?? 'GET').toUpperCase()
+  const headers = new Headers(init.headers)
+  if (method !== 'GET' && method !== 'HEAD') {
+    const token = csrfToken()
+    if (token) headers.set('X-XSRF-TOKEN', token)
+  }
+  const res = await fetch(`/api${path}`, { ...init, headers, credentials: 'same-origin' })
   if (!res.ok) {
     let message = res.statusText
     try {
@@ -20,7 +32,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
     throw new ApiError(res.status, message)
   }
-  if (res.status === 204) return undefined as T
+  if (res.status === 204) return null as T
   return res.json() as Promise<T>
 }
 
@@ -33,6 +45,14 @@ const json = (method: string, body: unknown): RequestInit => ({
 export const api = {
   settings: () => request<GameSettings>('/settings'),
 
+  /** Inloggad administratör eller null. Sätter även CSRF-cookien. */
+  me: () => request<Player | null>('/auth/me'),
+  login: (playerId: number, password: string) =>
+    request<Player>('/auth/login', json('POST', { playerId, password })),
+  logout: () => request<void>('/auth/logout', { method: 'POST' }),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<void>('/auth/password', json('PUT', { currentPassword, newPassword })),
+
   players: () => request<Player[]>('/players'),
   createPlayer: (name: string, avatar: string | null, photo: File | null) => {
     const form = new FormData()
@@ -43,6 +63,12 @@ export const api = {
   },
   updatePlayer: (id: number, update: PlayerUpdate) => request<Player>(`/players/${id}`, json('PUT', update)),
   deletePlayer: (id: number) => request<void>(`/players/${id}`, { method: 'DELETE' }),
+  updatePhoto: (id: number, photo: File) => {
+    const form = new FormData()
+    form.append('photo', photo)
+    return request<Player>(`/players/${id}/photo`, { method: 'PUT', body: form })
+  },
+  deletePhoto: (id: number) => request<Player>(`/players/${id}/photo`, { method: 'DELETE' }),
   photoUrl: (id: number) => `/api/players/${id}/photo`,
   rewards: (id: number, language: Language) => request<Reward[]>(`/players/${id}/rewards?language=${language}`),
 

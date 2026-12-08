@@ -52,6 +52,11 @@ public class PlayerController {
         return service.updatePhoto(id, bytes(photo), contentType(photo));
     }
 
+    @DeleteMapping("/{id}/photo")
+    public PlayerDto deletePhoto(@PathVariable Long id) {
+        return service.deletePhoto(id);
+    }
+
     @GetMapping("/{id}/photo")
     public ResponseEntity<byte[]> photo(@PathVariable Long id) {
         Player p = service.getWithPhoto(id);

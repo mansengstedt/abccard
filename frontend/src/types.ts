@@ -14,6 +14,8 @@ export interface Player {
   inputMode: InputMode
   rewardEvery: number
   correctSinceReward: number
+  /** Administratör: loggar in med lösenord, kan ta bort användare och kan även spela. */
+  admin: boolean
 }
 
 export type PlayerUpdate = Partial<

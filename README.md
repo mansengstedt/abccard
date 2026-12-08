@@ -11,6 +11,7 @@ en röst säger "Bravo, det var rätt!" och spelet går vidare till nästa kort.
 | Frontend | React 19 + Vite + TypeScript (`frontend/`) |
 | Backend  | Java 25, Spring Boot 4 (Web MVC, Data JPA, Validation) |
 | Databas  | PostgreSQL (startas automatiskt via `compose.yaml`), Liquibase-migreringar |
+| Säkerhet | Spring Security: sessionsinloggning för administratör, CSRF-cookie `XSRF-TOKEN` → header `X-XSRF-TOKEN` |
 | Röst     | Web Speech API i webbläsaren (text-till-tal nu, taligenkänning förberett) |
 
 ## Starta
@@ -30,10 +31,27 @@ npm run dev          # http://localhost:5173  (proxar /api till :8080)
 
 Swagger UI: http://localhost:8080/swagger-ui.html
 
+### Administratör
+
+Vid första start skapas en administratör om ingen finns. Namn och lösenord sätts med miljövariabler:
+
+```bash
+ABCCARD_ADMIN_NAME=Måns ABCCARD_ADMIN_PASSWORD='ditt-lösenord' ./mvnw spring-boot:run
+```
+
+Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en gång** i loggen
+(`Skapade administratören 'Admin' med genererat lösenord: …`). Lösenordet kan sedan bytas i appen
+(*Byt lösenord* när man är inloggad). Variablerna används bara när ingen administratör finns.
+
 ## Spelets funktioner (version 1)
 
-- **Användare utan inloggning**: välj spelare genom att klicka på foto/figur. Max antal (default 5) styrs i DB.
+- **Användare utan inloggning**: välj spelare genom att klicka på foto/figur. Max antal barn (default 5) styrs i DB.
   Foto kan tas med mobilkameran direkt i formuläret.
+- **Byt profilbild**: ⚙️ → *Byt profilbild* i spelet (nytt foto eller en figur), eller 📷 på startsidan i administratörens *Ändra*-läge.
+- **Administratör** (🔑): klicka på administratörens foto och ange lösenord. Inloggad administratör kan
+  spela som vanligt, logga ut (🚪 i spelet eller *Logga ut* på startsidan), byta lösenord och i *Ändra*-läget
+  byta bild på och ta bort användare. Administratören kan inte ta bort sig själv, och den sista administratören
+  kan inte tas bort. Barnen behöver aldrig logga in.
 - **Kort** med ord på framsidan (versaler, färgglada bokstäver) och bild på baksidan, 3D-vändning.
 - **Knappar under kortet**: 🔄 *Visa baksidan* och 💡 *Visa en ledtråd*.
 - **Ledtråd**: N bilder (N = `hint.image.count` i DB) varav en är rätt. Bilder från samma nivå föredras.
@@ -56,7 +74,7 @@ Swagger UI: http://localhost:8080/swagger-ui.html
 
 ## Datamodell
 
-- `player` – namn, foto (bytea) eller emoji-avatar, språk, nivå, ljud, svarsläge, belöningsintervall
+- `player` – namn, foto (bytea) eller emoji-avatar, roll (`PLAYER`/`ADMIN`), lösenordshash (admin), språk, nivå, ljud, svarsläge, belöningsintervall
 - `card` – nivå (1–5) och bild
 - `card_text` – ordet per språk (`sv`, `en`)
 - `reward`, `player_reward` – belöningar och vad varje spelare har samlat
@@ -74,14 +92,19 @@ Lägg egna bilder i `frontend/public/images/`. 40 kort (8 per nivå) och 12 bel�
 | PUT | `/api/players/{id}` | Uppdatera inställningar (alla fält valfria) |
 | PUT | `/api/players/{id}/photo` (multipart) | Byt foto |
 | GET | `/api/players/{id}/photo` | Hämta foto |
-| DELETE | `/api/players/{id}` | Ta bort spelare |
+| DELETE | `/api/players/{id}` | Ta bort spelare (**admin**) |
+| DELETE | `/api/players/{id}/photo` | Ta bort foto, använd figur |
 | GET | `/api/players/{id}/rewards?language=sv` | Insamlade belöningar |
 | GET | `/api/game/next?language=sv&level=1&excludeCardId=` | Slumpa nästa kort |
 | GET | `/api/game/cards/{id}/hint?language=sv` | Ledtrådsbilder |
 | POST | `/api/game/answer` | Rätta svar: `{playerId, cardId, language, selectedCardId}` eller `{…, spokenText}` |
 | GET | `/api/cards` | Lista alla kort |
-| POST | `/api/cards` | Ladda in kort, t.ex. `[{"level":1,"image":"☀️","words":{"sv":"SOL","en":"SUN"}}]` |
-| DELETE | `/api/cards/{id}` | Ta bort kort |
+| POST | `/api/cards` | Ladda in kort (**admin**), t.ex. `[{"level":1,"image":"☀️","words":{"sv":"SOL","en":"SUN"}}]` |
+| DELETE | `/api/cards/{id}` | Ta bort kort (**admin**) |
+| GET | `/api/auth/me` | Inloggad administratör (200) eller ingen (204); sätter CSRF-cookien |
+| POST | `/api/auth/login` | `{playerId, password}` |
+| POST | `/api/auth/logout` | Logga ut |
+| PUT | `/api/auth/password` | `{currentPassword, newPassword}` |
 | GET | `/api/settings` | Aktuella spelinställningar |
 
 ## Förberett för tal (nästa steg)

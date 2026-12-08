@@ -18,10 +18,13 @@ interface Props {
   photoVersion: number
   onUpdatePlayer: (update: PlayerUpdate) => Promise<void>
   onSetProgress: (correctSinceReward: number) => void
+  onChangePicture: () => void
+  /** Finns bara när en inloggad administratör spelar. */
+  onLogout?: () => void
   onExit: () => void
 }
 
-export function Game({ player, photoVersion, onUpdatePlayer, onSetProgress, onExit }: Props) {
+export function Game({ player, photoVersion, onUpdatePlayer, onSetProgress, onChangePicture, onLogout, onExit }: Props) {
   const t = texts[player.language]
   const [card, setCard] = useState<Card | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -150,6 +153,11 @@ export function Game({ player, photoVersion, onUpdatePlayer, onSetProgress, onEx
           <button className="icon-btn" aria-label={t.settings} onClick={() => setShowSettings(true)}>
             ⚙️
           </button>
+          {onLogout && (
+            <button className="icon-btn" aria-label={t.logout} title={t.logout} onClick={onLogout}>
+              🚪
+            </button>
+          )}
         </div>
       </header>
 
@@ -212,6 +220,10 @@ export function Game({ player, photoVersion, onUpdatePlayer, onSetProgress, onEx
           t={t}
           player={player}
           onChange={(u) => void onUpdatePlayer(u)}
+          onChangePicture={() => {
+            setShowSettings(false)
+            onChangePicture()
+          }}
           onClose={() => setShowSettings(false)}
         />
       )}

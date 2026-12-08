@@ -225,3 +225,24 @@ button:disabled { cursor: default; opacity: 0.45; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* ---------- administratör ---------- */
+.admin-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.6rem;
+  background: rgba(255, 255, 255, 0.7); border-radius: 999px; padding: 0.4rem 0.6rem 0.4rem 1.2rem;
+  font-weight: 800; margin-bottom: 0.5rem;
+}
+.btn.small { font-size: 0.95rem; padding: 0.45rem 1rem; }
+.player-button { position: relative; }
+.player-button.admin { background: #f3ecff; }
+.admin-badge { position: absolute; top: 96px; right: 18px; font-size: 1.5rem; filter: drop-shadow(0 2px 2px rgba(0,0,0,.2)); }
+.photo-badge {
+  position: absolute; top: -10px; left: -10px; width: 40px; height: 40px; border-radius: 50%;
+  border: 0; background: var(--c1); font-size: 1.1rem; box-shadow: var(--shadow);
+}
+.login-head { display: flex; align-items: center; gap: 1rem; }
+.login-head h2 { text-align: left; }
+.error { color: var(--bad); font-weight: 700; margin: 0; }
+.current-picture { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
+.avatar.small { width: 64px; height: 64px; font-size: 36px; }
+.photo-picker.disabled { opacity: 0.5; pointer-events: none; }

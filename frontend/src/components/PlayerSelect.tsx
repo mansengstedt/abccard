@@ -8,14 +8,23 @@ interface Props {
   t: Texts
   players: Player[]
   maxPlayers: number
+  /** Inloggad administratör, annars null. */
+  admin: Player | null
+  photoVersion: number
   onSelect: (player: Player) => void
   onCreate: (name: string, avatar: string, photo: File | null) => Promise<void>
   onDelete: (player: Player) => Promise<void>
+  onChangePicture: (player: Player) => void
+  onChangePassword: () => void
+  onLogout: () => void
 }
 
-export function PlayerSelect({ t, players, maxPlayers, onSelect, onCreate, onDelete }: Props) {
-  const [adding, setAdding] = useState(players.length === 0)
+export function PlayerSelect(props: Props) {
+  const { t, players, maxPlayers, admin, photoVersion } = props
+  const children = players.filter((p) => !p.admin)
+  const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState(false)
+  const isEditing = editing && admin != null
 
   if (adding) {
     return (
@@ -23,7 +32,7 @@ export function PlayerSelect({ t, players, maxPlayers, onSelect, onCreate, onDel
         t={t}
         onCancel={() => setAdding(false)}
         onSave={async (name, avatar, photo) => {
-          await onCreate(name, avatar, photo)
+          await props.onCreate(name, avatar, photo)
           setAdding(false)
         }}
       />
@@ -32,26 +41,55 @@ export function PlayerSelect({ t, players, maxPlayers, onSelect, onCreate, onDel
 
   return (
     <section className="player-select">
+      {admin && (
+        <div className="admin-bar">
+          <span>🔑 {t.loggedInAs(admin.name)}</span>
+          <button className="btn link" onClick={props.onChangePassword}>
+            {t.changePassword}
+          </button>
+          <button className="btn small" onClick={props.onLogout}>
+            {t.logout}
+          </button>
+        </div>
+      )}
+
       <h1>{t.whoPlays}</h1>
       <div className="player-grid">
         {players.map((p) => (
           <div key={p.id} className="player-tile">
-            <button className="player-button" onClick={() => !editing && onSelect(p)} disabled={editing}>
-              <PlayerAvatar player={p} />
+            <button
+              className={`player-button ${p.admin ? 'admin' : ''}`}
+              onClick={() => (isEditing ? props.onChangePicture(p) : props.onSelect(p))}
+            >
+              <PlayerAvatar player={p} version={photoVersion} />
               <span className="player-name">{p.name}</span>
+              {p.admin && <span className="admin-badge" title={t.admin}>🔑</span>}
             </button>
-            {editing && (
-              <button
-                className="delete-badge"
-                aria-label="delete"
-                onClick={() => window.confirm(t.confirmDelete(p.name)) && onDelete(p)}
-              >
-                ✕
-              </button>
+            {isEditing && (
+              <>
+                <button
+                  className="photo-badge"
+                  aria-label={t.changePicture}
+                  title={t.changePicture}
+                  onClick={() => props.onChangePicture(p)}
+                >
+                  📷
+                </button>
+                {p.id !== admin?.id && (
+                  <button
+                    className="delete-badge"
+                    aria-label={t.deletePlayer}
+                    title={t.deletePlayer}
+                    onClick={() => window.confirm(t.confirmDelete(p.name)) && void props.onDelete(p)}
+                  >
+                    ✕
+                  </button>
+                )}
+              </>
             )}
           </div>
         ))}
-        {players.length < maxPlayers && !editing && (
+        {children.length < maxPlayers && !isEditing && (
           <div className="player-tile">
             <button className="player-button add" onClick={() => setAdding(true)}>
               <span className="avatar avatar-emoji add-icon">＋</span>
@@ -60,9 +98,9 @@ export function PlayerSelect({ t, players, maxPlayers, onSelect, onCreate, onDel
           </div>
         )}
       </div>
-      {players.length > 0 && (
+      {admin && (
         <button className="btn link" onClick={() => setEditing(!editing)}>
-          {editing ? t.done : t.edit}
+          {isEditing ? t.done : t.edit}
         </button>
       )}
     </section>

@@ -51,6 +51,14 @@ public class Player {
     @Column(name = "correct_since_reward", nullable = false)
     private int correctSinceReward;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private Role role = Role.PLAYER;
+
+    /** Lösenordshash (bara för administratörer). */
+    @Column(name = "password_hash")
+    private String passwordHash;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -63,5 +71,14 @@ public class Player {
 
     public boolean hasPhoto() {
         return photoContentType != null;
+    }
+
+    public boolean isAdmin() {
+        return role == Role.ADMIN;
+    }
+
+    public void clearPhoto() {
+        photo = null;
+        photoContentType = null;
     }
 }

@@ -18,3 +18,7 @@ spring:
 abccard:
   # Tillåtna origins för frontend under utveckling (Vite)
   cors-origins: http://localhost:5173,http://127.0.0.1:5173
+  # Administratör som skapas vid start om ingen finns. Utan lösenord genereras ett slumpat som skrivs i loggen.
+  admin:
+    name: ${ABCCARD_ADMIN_NAME:Admin}
+    password: ${ABCCARD_ADMIN_PASSWORD:}

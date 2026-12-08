@@ -13,10 +13,11 @@ public record PlayerDto(
         boolean soundEnabled,
         InputMode inputMode,
         int rewardEvery,
-        int correctSinceReward) {
+        int correctSinceReward,
+        boolean admin) {
 
     public static PlayerDto from(Player p) {
         return new PlayerDto(p.getId(), p.getName(), p.getAvatar(), p.hasPhoto(), p.getLanguage(), p.getLevel(),
-                p.isSoundEnabled(), p.getInputMode(), p.getRewardEvery(), p.getCorrectSinceReward());
+                p.isSoundEnabled(), p.getInputMode(), p.getRewardEvery(), p.getCorrectSinceReward(), p.isAdmin());
     }
 }

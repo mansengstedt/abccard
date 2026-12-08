@@ -1,8 +1,10 @@
 package com.ment.abccard.service;
 
 import com.ment.abccard.domain.Player;
+import com.ment.abccard.domain.Role;
 import com.ment.abccard.repository.PlayerRepository;
 import com.ment.abccard.repository.PlayerRewardRepository;
+import com.ment.abccard.security.AccessGuard;
 import com.ment.abccard.web.dto.PlayerDto;
 import com.ment.abccard.web.dto.PlayerSettingsRequest;
 import com.ment.abccard.web.dto.RewardDto;
@@ -10,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @Transactional
@@ -18,11 +21,14 @@ public class PlayerService {
     private final PlayerRepository players;
     private final PlayerRewardRepository playerRewards;
     private final SettingsService settings;
+    private final AccessGuard access;
 
-    public PlayerService(PlayerRepository players, PlayerRewardRepository playerRewards, SettingsService settings) {
+    public PlayerService(PlayerRepository players, PlayerRewardRepository playerRewards, SettingsService settings,
+                         AccessGuard access) {
         this.players = players;
         this.playerRewards = playerRewards;
         this.settings = settings;
+        this.access = access;
     }
 
     @Transactional(readOnly = true)
@@ -31,7 +37,8 @@ public class PlayerService {
     }
 
     public PlayerDto create(String name, String avatar, byte[] photo, String photoContentType) {
-        if (players.count() >= settings.maxPlayers()) {
+        // Administratörer räknas inte in i max antal spelare.
+        if (players.countByRole(Role.PLAYER) >= settings.maxPlayers()) {
             throw new ConflictException("Max antal användare (" + settings.maxPlayers() + ") är redan skapade");
         }
         Player p = new Player();
@@ -44,6 +51,7 @@ public class PlayerService {
 
     public PlayerDto update(Long id, PlayerSettingsRequest req) {
         Player p = get(id);
+        access.requireCanActAs(p);
         if (req.name() != null) p.setName(req.name().trim());
         if (req.avatar() != null) p.setAvatar(req.avatar());
         if (req.language() != null) p.setLanguage(req.language());
@@ -57,9 +65,22 @@ public class PlayerService {
         return PlayerDto.from(p);
     }
 
+    /** Byt profilbild. Ett barns bild kan bytas av vem som helst, en administratörs bara av inloggad admin. */
     public PlayerDto updatePhoto(Long id, byte[] photo, String contentType) {
+        if (photo == null || photo.length == 0) {
+            throw new IllegalArgumentException("Fotot saknas");
+        }
         Player p = get(id);
+        access.requireCanActAs(p);
         setPhoto(p, photo, contentType);
+        return PlayerDto.from(p);
+    }
+
+    /** Ta bort fotot och använd figuren (avatar) i stället. */
+    public PlayerDto deletePhoto(Long id) {
+        Player p = get(id);
+        access.requireCanActAs(p);
+        p.clearPhoto();
         return PlayerDto.from(p);
     }
 
@@ -68,8 +89,17 @@ public class PlayerService {
         return get(id);
     }
 
+    /** Bara administratör (se SecurityConfig). En administratör kan inte ta bort sig själv. */
     public void delete(Long id) {
-        players.delete(get(id));
+        access.requireAdmin();
+        if (Objects.equals(access.currentAdminId().orElse(null), id)) {
+            throw new ConflictException("Du kan inte ta bort dig själv");
+        }
+        Player p = get(id);
+        if (p.isAdmin() && players.countByRole(Role.ADMIN) <= 1) {
+            throw new ConflictException("Den sista administratören kan inte tas bort");
+        }
+        players.delete(p);
     }
 
     @Transactional(readOnly = true)

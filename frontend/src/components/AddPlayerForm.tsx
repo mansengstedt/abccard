@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Texts } from '../i18n'
 
-const AVATARS = ['🦊', '🐻', '🐼', '🐰', '🐯', '🦁', '🐸', '🐵', '🐨', '🦄']
+import { AVATARS } from '../avatars'
 
 interface Props {
   t: Texts

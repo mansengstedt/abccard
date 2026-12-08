@@ -8,6 +8,7 @@ import com.ment.abccard.repository.CardTextRepository;
 import com.ment.abccard.repository.PlayerRepository;
 import com.ment.abccard.repository.PlayerRewardRepository;
 import com.ment.abccard.repository.RewardRepository;
+import com.ment.abccard.security.AccessGuard;
 import com.ment.abccard.web.dto.AnswerRequest;
 import com.ment.abccard.web.dto.AnswerResult;
 import com.ment.abccard.web.dto.CardDto;
@@ -34,9 +35,11 @@ public class GameService {
     private final RewardRepository rewards;
     private final PlayerRewardRepository playerRewards;
     private final SettingsService settings;
+    private final AccessGuard access;
 
     public GameService(CardTextRepository cardTexts, PlayerRepository players, RewardRepository rewards,
-                       PlayerRewardRepository playerRewards, SettingsService settings) {
+                       PlayerRewardRepository playerRewards, SettingsService settings, AccessGuard access) {
+        this.access = access;
         this.cardTexts = cardTexts;
         this.players = players;
         this.rewards = rewards;
@@ -111,6 +114,7 @@ public class GameService {
         }
         Player player = players.findById(req.playerId())
                 .orElseThrow(() -> new NotFoundException("Användare " + req.playerId() + " finns inte"));
+        access.requireCanActAs(player);
 
         RewardDto earned = null;
         if (correct && player.getRewardEvery() > 0) {

@@ -39,6 +39,19 @@ const sv = {
   correctPhrases: ['Bravo, det var rätt!', 'Snyggt jobbat!', 'Jättebra, det var rätt!', 'Toppen!'],
   wrongPhrases: ['Prova med ett annat ord.', 'Nästan! Prova en gång till.', 'Prova en annan bild.'],
   rewardPhrase: (name: string) => `Wow! Du fick en present: ${name}!`,
+  admin: 'Administratör',
+  password: 'Lösenord',
+  login: 'Logga in',
+  logout: 'Logga ut',
+  loggedInAs: (name: string) => `Inloggad som ${name}`,
+  wrongPassword: 'Fel lösenord',
+  changePicture: 'Byt profilbild',
+  removePhoto: 'Använd figur i stället',
+  deletePlayer: 'Ta bort',
+  changePassword: 'Byt lösenord',
+  currentPassword: 'Nuvarande lösenord',
+  newPassword: 'Nytt lösenord (minst 6 tecken)',
+  passwordChanged: 'Lösenordet är bytt',
 }
 
 export type Texts = typeof sv
@@ -82,6 +95,19 @@ const en: Texts = {
   correctPhrases: ['Bravo, that was right!', 'Well done!', 'Great job, that was right!', 'Awesome!'],
   wrongPhrases: ['Try another word.', 'Almost! Try again.', 'Try another picture.'],
   rewardPhrase: (name: string) => `Wow! You got a present: ${name}!`,
+  admin: 'Administrator',
+  password: 'Password',
+  login: 'Log in',
+  logout: 'Log out',
+  loggedInAs: (name: string) => `Logged in as ${name}`,
+  wrongPassword: 'Wrong password',
+  changePicture: 'Change profile picture',
+  removePhoto: 'Use a character instead',
+  deletePlayer: 'Remove',
+  changePassword: 'Change password',
+  currentPassword: 'Current password',
+  newPassword: 'New password (at least 6 characters)',
+  passwordChanged: 'The password has been changed',
 }
 
 export const texts: Record<Language, Texts> = { sv, en }

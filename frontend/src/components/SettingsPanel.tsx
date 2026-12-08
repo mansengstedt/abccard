@@ -7,15 +7,20 @@ interface Props {
   t: Texts
   player: Player
   onChange: (update: PlayerUpdate) => void
+  onChangePicture: () => void
   onClose: () => void
 }
 
 /** Språk, nivå, ljud, svarsläge och belöningsintervall för vald spelare. */
-export function SettingsPanel({ t, player, onChange, onClose }: Props) {
+export function SettingsPanel({ t, player, onChange, onChangePicture, onClose }: Props) {
   return (
     <div className="overlay" onClick={onClose}>
       <div className="panel settings" onClick={(e) => e.stopPropagation()}>
         <h2>{t.settings}</h2>
+
+        <button className="btn secondary" onClick={onChangePicture}>
+          📷 {t.changePicture}
+        </button>
 
         <div className="setting">
           <span>{t.language}</span>
