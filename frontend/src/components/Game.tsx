@@ -106,6 +106,9 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
 
   const showHint = async () => {
     if (!card || hints) return
+    // Har man vänt kortet vänds det tillbaka, så att det som ska gissas syns igen
+    // (ordet i TEXT-läge, symbolen i SYMBOL-läge) medan ledtråden visas.
+    setFlipped(false)
     try {
       setHints(await api.hint(card.id, player.language, mode))
     } catch {
