@@ -69,6 +69,8 @@ const sv = {
   confirmDeleteCard: (word: string) => `Ta bort kortet ${word}?`,
   noMatchingCards: 'Inga kort matchar filtret.',
   cardCount: (n: number) => `${n} kort`,
+  photoTooLarge: 'Bilden är för stor. Prova en mindre bild.',
+  photoFailed: 'Kortet sparades, men fotot kunde inte sparas.',
 }
 
 export type Texts = typeof sv
@@ -142,6 +144,8 @@ const en: Texts = {
   confirmDeleteCard: (word: string) => `Remove the card ${word}?`,
   noMatchingCards: 'No cards match the filter.',
   cardCount: (n: number) => `${n} cards`,
+  photoTooLarge: 'The picture is too large. Try a smaller picture.',
+  photoFailed: 'The card was saved, but the photo could not be saved.',
 }
 
 export const texts: Record<Language, Texts> = { sv, en }

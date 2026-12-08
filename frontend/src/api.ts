@@ -11,6 +11,7 @@ import type {
   PlayerUpdate,
   Reward,
 } from './types'
+import { shrinkImage } from './imageResize'
 
 export class ApiError extends Error {
   readonly status: number
@@ -66,18 +67,18 @@ export const api = {
     request<void>('/auth/password', json('PUT', { currentPassword, newPassword })),
 
   players: () => request<Player[]>('/players'),
-  createPlayer: (name: string, avatar: string | null, photo: File | null) => {
+  createPlayer: async (name: string, avatar: string | null, photo: File | null) => {
     const form = new FormData()
     form.append('name', name)
     if (avatar) form.append('avatar', avatar)
-    if (photo) form.append('photo', photo)
+    if (photo) form.append('photo', await shrinkImage(photo))
     return request<Player>('/players', { method: 'POST', body: form })
   },
   updatePlayer: (id: number, update: PlayerUpdate) => request<Player>(`/players/${id}`, json('PUT', update)),
   deletePlayer: (id: number) => request<void>(`/players/${id}`, { method: 'DELETE' }),
-  updatePhoto: (id: number, photo: File) => {
+  updatePhoto: async (id: number, photo: File) => {
     const form = new FormData()
-    form.append('photo', photo)
+    form.append('photo', await shrinkImage(photo))
     return request<Player>(`/players/${id}/photo`, { method: 'PUT', body: form })
   },
   deletePhoto: (id: number) => request<Player>(`/players/${id}/photo`, { method: 'DELETE' }),
@@ -107,9 +108,9 @@ export const api = {
   createCard: async (card: CardInput) => (await request<AdminCard[]>('/cards', json('POST', [card])))[0],
   updateCard: (id: number, card: Partial<CardInput>) => request<AdminCard>(`/cards/${id}`, json('PUT', card)),
   deleteCard: (id: number) => request<void>(`/cards/${id}`, { method: 'DELETE' }),
-  setCardPhoto: (id: number, photo: File) => {
+  setCardPhoto: async (id: number, photo: File) => {
     const form = new FormData()
-    form.append('photo', photo)
+    form.append('photo', await shrinkImage(photo))
     return request<AdminCard>(`/cards/${id}/photo`, { method: 'PUT', body: form })
   },
   deleteCardPhoto: (id: number) => request<AdminCard>(`/cards/${id}/photo`, { method: 'DELETE' }),

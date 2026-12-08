@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api } from '../api'
+import { api, ApiError } from '../api'
 import type { Texts } from '../i18n'
 import type { AdminCard, Category } from '../types'
 import { Picture } from './Picture'
@@ -27,6 +27,8 @@ export function CardForm({ t, card, categories, defaultCategory, defaultLevel, o
   const [removePhoto, setRemovePhoto] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  /** Kortet efter första lyckade sparning, så att ett nytt försök uppdaterar i stället för att skapa en kopia. */
+  const [savedCard, setSavedCard] = useState<AdminCard | null>(card)
 
   useEffect(() => {
     if (!photo) {
@@ -38,22 +40,32 @@ export function CardForm({ t, card, categories, defaultCategory, defaultLevel, o
     return () => URL.revokeObjectURL(url)
   }, [photo])
 
-  const shownImage = preview ?? (card?.hasPhoto && !removePhoto ? card.image : emoji)
-  const hasPhoto = !!photo || (!!card?.hasPhoto && !removePhoto)
+  const shownImage = preview ?? (savedCard?.hasPhoto && !removePhoto ? savedCard.image : emoji)
+  const hasPhoto = !!photo || (!!savedCard?.hasPhoto && !removePhoto)
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setBusy(true)
     setError(null)
+    let saved: AdminCard
     try {
       const input = { level, category, image: emoji.trim() || '🖼️', words: { sv: sv.trim(), en: en.trim() } }
-      let saved = card ? await api.updateCard(card.id, input) : await api.createCard(input)
+      saved = savedCard ? await api.updateCard(savedCard.id, input) : await api.createCard(input)
+      setSavedCard(saved)
+      onSaved(saved)
+    } catch {
+      setError(t.error)
+      setBusy(false)
+      return
+    }
+    try {
       if (photo) saved = await api.setCardPhoto(saved.id, photo)
       else if (removePhoto && saved.hasPhoto) saved = await api.deleteCardPhoto(saved.id)
       onSaved(saved)
       onClose()
-    } catch {
-      setError(t.error)
+    } catch (err) {
+      // Kortet finns redan; låt dialogen vara öppen så att man kan välja en annan bild.
+      setError(err instanceof ApiError && err.status === 413 ? t.photoTooLarge : t.photoFailed)
     } finally {
       setBusy(false)
     }
@@ -62,7 +74,7 @@ export function CardForm({ t, card, categories, defaultCategory, defaultLevel, o
   return (
     <div className="overlay" onClick={onClose}>
       <form className="panel card-form" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
-        <h2>{card ? t.editCard : t.newCard}</h2>
+        <h2>{savedCard ? t.editCard : t.newCard}</h2>
 
         <div className="card-form-preview">
           <Picture value={shownImage} className="card-form-picture" />

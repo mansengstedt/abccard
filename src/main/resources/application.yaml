@@ -1,5 +1,9 @@
 server:
   port: ${SERVER_PORT:8199}
+  tomcat:
+    # Läs in (och avvisa) för stora uppladdningar i stället för att bryta anslutningen,
+    # så att klienten får 413 med felmeddelande.
+    max-swallow-size: 50MB
 
 spring:
   application:
@@ -12,8 +16,9 @@ spring:
     change-log: classpath:db/changelog/db.changelog-master.yaml
   servlet:
     multipart:
-      max-file-size: 5MB
-      max-request-size: 6MB
+      # Frontend krymper bilder före uppladdning; gränsen är en säkerhetsmarginal.
+      max-file-size: 15MB
+      max-request-size: 16MB
   docker:
     compose:
       lifecycle-management: start-only

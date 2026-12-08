@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { ApiError } from '../api'
 import type { Texts } from '../i18n'
 
 import { AVATARS } from '../avatars'
@@ -15,6 +16,7 @@ export function AddPlayerForm({ t, onSave, onCancel }: Props) {
   const [photo, setPhoto] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!photo) {
@@ -30,8 +32,11 @@ export function AddPlayerForm({ t, onSave, onCancel }: Props) {
     e.preventDefault()
     if (!name.trim()) return
     setSaving(true)
+    setError(null)
     try {
       await onSave(name.trim(), avatar, photo)
+    } catch (err) {
+      setError(err instanceof ApiError && err.status === 413 ? t.photoTooLarge : err instanceof Error ? err.message : t.error)
     } finally {
       setSaving(false)
     }
@@ -75,6 +80,7 @@ export function AddPlayerForm({ t, onSave, onCancel }: Props) {
         </>
       )}
 
+      {error && <p className="error">{error}</p>}
       <div className="row">
         <button type="button" className="btn secondary" onClick={onCancel}>
           {t.cancel}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { api } from '../api'
+import { api, ApiError } from '../api'
 import { AVATARS } from '../avatars'
 import type { Texts } from '../i18n'
 import type { Player } from '../types'
@@ -24,8 +24,8 @@ export function ProfilePictureDialog({ t, player, photoVersion, onChanged, onClo
     try {
       onChanged(await action())
       onClose()
-    } catch {
-      setError(t.error)
+    } catch (err) {
+      setError(err instanceof ApiError && err.status === 413 ? t.photoTooLarge : t.error)
     } finally {
       setBusy(false)
     }
