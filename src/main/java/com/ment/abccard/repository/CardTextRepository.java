@@ -11,10 +11,10 @@ import java.util.Optional;
 
 public interface CardTextRepository extends JpaRepository<CardText, Long> {
 
-    @Query("select t from CardText t join fetch t.card c where t.language = :language and c.level = :level")
+    @Query("select t from CardText t join fetch t.card c where t.language = :language and :level member of c.levels")
     List<CardText> findByLanguageAndLevel(@Param("language") String language, @Param("level") int level);
 
-    @Query("select t from CardText t join fetch t.card c where t.language = :language and c.level = :level "
+    @Query("select t from CardText t join fetch t.card c where t.language = :language and :level member of c.levels "
             + "and c.category.code in :categories")
     List<CardText> findByLanguageAndLevelAndCategories(@Param("language") String language, @Param("level") int level,
                                                        @Param("categories") Collection<String> categories);

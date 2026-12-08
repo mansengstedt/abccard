@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Texts } from '../i18n'
 import { AbcIcon } from './AbcIcon'
+import { LevelStairs } from './LevelStairs'
 import { VoicePicker } from './VoicePicker'
 import type { CardMode, Category, InputMode, Language, Player, PlayerUpdate } from '../types'
 import { confirmUpper } from '../ui'
@@ -126,6 +127,7 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
               </button>
             ))}
           </div>
+          <LevelStairs level={player.level} t={t} />
         </div>
 
         <div className="setting">
@@ -143,7 +145,7 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
                 className={player.categories.includes(c.code) ? 'active' : ''}
                 onClick={() => onChange({ categories: toggleCategory(player.categories, c.code, categories) })}
               >
-                {c.name}
+                <span aria-hidden>{c.icon}</span> {c.name}
               </button>
             ))}
           </div>

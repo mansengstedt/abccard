@@ -55,8 +55,11 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
   spela som vanligt, logga ut (🚪 i spelet eller *Logga ut* på startsidan), byta lösenord och i *Ändra*-läget
   byta bild på och ta bort användare. Administratören kan inte ta bort sig själv, och den sista administratören
   kan inte tas bort. Barnen behöver aldrig logga in.
-- **Kategorier**: Djur, Natur, Mat, Frukt, Grönsaker, Hemföremål, Maskiner, Fordon, Leksaker, Familj, Kompisar, Övrigt.
-  Under ⚙️ → *Kategorier* väljer spelaren en eller flera kategorier, eller *Alla* (default).
+- **Kategorier** med symboler: 🐾 Djur, 🌳 Natur, 🍽️ Mat, 🍎 Frukt, 🥕 Grönsaker, 🏠 Hemföremål, 🤖 Maskiner,
+  🚗 Fordon, 🧸 Leksaker, 🔢 Siffror (NOLL–TIO), 👨‍👩‍👧 Familj, 👫 Kompisar, ✨ Övrigt. Under ⚙️ → *Kategorier* väljer spelaren en eller flera
+  kategorier, eller *Alla* (default). Valda kategorier visas som symboler överst i spelet.
+- **Nivå** visas överst i spelet som en trappa med fem steg; aktuell nivå är ifylld med siffran i steget.
+  **Ett kort kan ingå i flera nivåer** (t.ex. 1, 2 och 3), vilket väljs i kortadministrationen.
 - **Kortadministration** (inloggad administratör → *🃏 Kort*): korten sorteras på kategori, nivå och ord
   (på administratörens språk); filtrera på kategori/nivå, skapa nya kort, ändra ord,
   nivå, kategori och emoji, ta bort kort samt **koppla ett foto till ett kort**. Fotot visas i stället för emojin, både
@@ -94,16 +97,17 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
 ## Datamodell
 
 - `player` – namn, foto (bytea) eller emoji-avatar, roll (`PLAYER`/`ADMIN`), lösenordshash (admin), språk, nivå, kortläge (`TEXT`/`SYMBOL`), ljud, svarsläge, belöningsintervall
-- `card` – nivå (1–5), kategori, emoji/bild-URL och `photo_updated_at` (satt när foto finns)
+- `card` – kategori, emoji/bild-URL och `photo_updated_at` (satt när foto finns)
+- `card_level` – nivåerna (1–5) ett kort ingår i; ett kort kan ha flera
 - `card_photo` – uppladdat foto per kort (egen tabell så att bilddata inte läses i onödan)
-- `category` – kategorier med namn på svenska och engelska och sorteringsordning
+- `category` – kategorier med symbol (`icon`), namn på svenska och engelska och sorteringsordning
 - `player_category` – spelarens valda kategorier (inga rader = alla)
 - `card_text` – ordet per språk (`sv`, `en`)
 - `reward`, `player_reward` – belöningar och vad varje spelare har samlat
 - `game_setting` – nyckel/värde-inställningar ovan
 
 En **bild** (`card.image`, `reward.image`) är antingen en emoji eller en URL/sökväg, t.ex. `/images/sol.png`.
-Ett uppladdat foto (`card_photo`) går före `card.image`. 60 kort i 12 kategorier och 12 belöningar seedas av Liquibase;
+Ett uppladdat foto (`card_photo`) går före `card.image`. 71 kort i 13 kategorier och 12 belöningar seedas av Liquibase;
 Familj och Kompisar är tomma och fylls med egna kort och foton.
 
 ## REST-API
@@ -119,12 +123,12 @@ Familj och Kompisar är tomma och fylls med egna kort och foton.
 | DELETE | `/api/players/{id}/photo` | Ta bort foto, använd figur |
 | GET | `/api/players/{id}/rewards?language=sv` | Insamlade belöningar |
 | DELETE | `/api/players/{id}/rewards` | Nollställ presenter och räknaren mot nästa present |
-| GET | `/api/categories?language=sv` | Kategorier |
+| GET | `/api/categories?language=sv` | Kategorier med symbol |
 | GET | `/api/game/next?language=sv&level=1&excludeCardId=&categories=ANIMALS&categories=FRUIT` | Slumpa nästa kort (utan `categories` = alla) |
 | GET | `/api/game/cards/{id}/hint?language=sv&mode=TEXT` | Ledtråd: bilder (`mode=TEXT`) eller ord (`mode=SYMBOL`) |
 | POST | `/api/game/answer` | Rätta svar: `{playerId, cardId, language}` plus `selectedCardId`, `typedText` eller `spokenText` |
 | GET | `/api/cards` | Lista alla kort |
-| POST | `/api/cards` | Ladda in kort (**admin**), t.ex. `[{"level":1,"category":"NATURE","image":"☀️","words":{"sv":"SOL","en":"SUN"}}]` |
+| POST | `/api/cards` | Ladda in kort (**admin**), t.ex. `[{"levels":[1,2],"category":"NATURE","image":"☀️","words":{"sv":"SOL","en":"SUN"}}]` (`level` för en enda nivå fungerar också) |
 | PUT | `/api/cards/{id}` | Ändra kort (**admin**), alla fält valfria |
 | DELETE | `/api/cards/{id}` | Ta bort kort (**admin**) |
 | GET | `/api/cards/{id}/photo` | Kortets foto |

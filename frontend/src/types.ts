@@ -30,7 +30,8 @@ export type PlayerUpdate = Partial<
 
 export interface Card {
   id: number
-  level: number
+  /** Nivåerna kortet ingår i (ett kort kan ingå i flera). */
+  levels: number[]
   language: Language
   word: string
   image: string
@@ -67,12 +68,15 @@ export interface GameSettings {
 export interface Category {
   code: string
   name: string
+  /** Symbol (emoji) som visas i stället för namnet, t.ex. 🐾 för Djur. */
+  icon: string
 }
 
 /** Kort så som administratören ser det. */
 export interface AdminCard {
   id: number
-  level: number
+  /** Nivåerna kortet ingår i, sorterade, t.ex. [1, 2, 3]. */
+  levels: number[]
   category: string
   /** Bilden som visas: foto-URL om foto finns, annars emoji. */
   image: string
@@ -83,7 +87,7 @@ export interface AdminCard {
 }
 
 export interface CardInput {
-  level: number
+  levels: number[]
   category: string
   image: string
   words: Partial<Record<Language, string>>

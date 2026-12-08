@@ -28,6 +28,10 @@ public class Category {
     @Column(name = "name_en", nullable = false, length = 100)
     private String nameEn;
 
+    /** Symbol (emoji) som visas i stället för namnet, t.ex. 🐾 för Djur. */
+    @Column(nullable = false, length = 32)
+    private String icon;
+
     @Column(name = "sort_order", nullable = false)
     private int sortOrder;
 

@@ -4,6 +4,8 @@ import { pick, texts } from '../i18n'
 import { speak, stopSpeaking } from '../speech'
 import type { Card, CardMode, Category, HintOption, Player, PlayerUpdate, Reward } from '../types'
 import { AbcIcon } from './AbcIcon'
+import { CategoryIcons } from './CategoryIcons'
+import { LevelStairs } from './LevelStairs'
 import { HintPanel } from './HintPanel'
 import { PlayerAvatar } from './PlayerAvatar'
 import { RewardOverlay } from './RewardOverlay'
@@ -185,12 +187,8 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
           <span>{player.name}</span>
         </button>
         <span className="level-badge">
-          {t.level} {player.level}
-          {player.categories.length > 0 &&
-            ` · ${categories
-              .filter((c) => player.categories.includes(c.code))
-              .map((c) => c.name)
-              .join(', ')}`}
+          <LevelStairs level={player.level} t={t} />
+          <CategoryIcons selected={player.categories} categories={categories} />
         </span>
         <div className="topbar-actions">
           <button

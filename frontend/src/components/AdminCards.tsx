@@ -28,10 +28,10 @@ export function AdminCards({ t, language, categories, onBack }: Props) {
       .catch(() => setError(t.error))
   }, [t])
 
-  const categoryName = useMemo(() => new Map(categories.map((c) => [c.code, c.name])), [categories])
+  const categoryByCode = useMemo(() => new Map(categories.map((c) => [c.code, c])), [categories])
 
   /**
-   * Sortering: kategori (i kategoriernas ordning), nivå och sedan ordet på administratörens språk
+   * Sortering: kategori (i kategoriernas ordning), lägsta nivå och sedan ordet på administratörens språk
    * (svensk alfabetisk ordning med Å, Ä, Ö sist). Saknas ordet på språket används det andra språket.
    */
   const visible = useMemo(() => {
@@ -39,11 +39,12 @@ export function AdminCards({ t, language, categories, onBack }: Props) {
     const collator = new Intl.Collator(language === 'sv' ? 'sv-SE' : 'en-GB', { sensitivity: 'base', numeric: true })
     const word = (c: AdminCard) => c.words[language] ?? c.words.sv ?? c.words.en ?? ''
     return (cards ?? [])
-      .filter((c) => (!category || c.category === category) && (!level || c.level === level))
+      .filter((c) => (!category || c.category === category) && (!level || c.levels.includes(level)))
       .sort(
         (a, b) =>
           (categoryOrder.get(a.category) ?? 999) - (categoryOrder.get(b.category) ?? 999) ||
-          a.level - b.level ||
+          (a.levels[0] ?? 0) - (b.levels[0] ?? 0) ||
+          a.levels.length - b.levels.length ||
           collator.compare(word(a), word(b)) ||
           a.id - b.id,
       )
@@ -84,7 +85,7 @@ export function AdminCards({ t, language, categories, onBack }: Props) {
           </option>
           {categories.map((c) => (
             <option key={c.code} value={c.code}>
-              {c.name}
+              {c.icon} {c.name}
             </option>
           ))}
         </select>
@@ -113,7 +114,9 @@ export function AdminCards({ t, language, categories, onBack }: Props) {
               <span className="admin-card-word">{c.words[language] ?? '–'}</span>
               <span className="admin-card-word en">{c.words[language === 'sv' ? 'en' : 'sv'] ?? '–'}</span>
               <span className="admin-card-meta">
-                {categoryName.get(c.category) ?? c.category} · {t.level} {c.level}
+                <span title={categoryByCode.get(c.category)?.name}>{categoryByCode.get(c.category)?.icon ?? c.category}</span>
+                {' · '}
+                {t.level} {c.levels.join(', ')}
                 {c.hasPhoto && ' · 📷'}
               </span>
             </button>

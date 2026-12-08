@@ -93,7 +93,7 @@ public class GameService {
         Long categoryId = card.getCategory().getId();
         others.sort(Comparator
                 .comparingInt((CardText t) -> t.getCard().getCategory().getId().equals(categoryId) ? 0 : 1)
-                .thenComparingInt(t -> Math.abs(t.getCard().getLevel() - card.getLevel())));
+                .thenComparingInt(t -> t.getCard().distanceToLevel(card.lowestLevel())));
 
         int wanted = settings.hintImageCount();
         List<HintOptionDto> options = new ArrayList<>();

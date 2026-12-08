@@ -338,3 +338,13 @@ input[type='password'], .voice-tip { text-transform: none; }
   flex: 1; min-width: 0; font: inherit; font-size: 1.2rem; font-weight: 800; padding: 0.55rem 0.9rem;
   border-radius: 14px; border: 2px solid #eadfb6; text-transform: uppercase;
 }
+
+/* ---------- nivåtrappa och kategorisymboler ---------- */
+.level-badge { display: inline-flex; align-items: center; gap: 0.6rem; max-width: none; overflow: visible; }
+.level-stairs { display: block; }
+.level-stairs .stair rect { fill: #f1e6c2; }
+.level-stairs .stair.done rect { fill: #ffc9b8; }
+.level-stairs .stair.current rect { fill: var(--primary); }
+.level-stairs text { fill: white; font-size: 11px; font-weight: 900; font-family: inherit; }
+.category-icons { display: inline-flex; gap: 0.15rem; font-size: 1.5rem; line-height: 1; max-width: 32vw; overflow: hidden; }
+.setting .level-stairs { margin-top: 0.2rem; }

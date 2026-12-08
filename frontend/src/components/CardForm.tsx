@@ -19,7 +19,7 @@ interface Props {
 export function CardForm({ t, card, categories, defaultCategory, defaultLevel, onSaved, onClose }: Props) {
   const [sv, setSv] = useState(card?.words.sv ?? '')
   const [en, setEn] = useState(card?.words.en ?? '')
-  const [level, setLevel] = useState(card?.level ?? defaultLevel)
+  const [levels, setLevels] = useState<number[]>(card?.levels ?? [defaultLevel])
   const [category, setCategory] = useState(card?.category ?? (defaultCategory || 'OTHER'))
   const [emoji, setEmoji] = useState(card?.emoji ?? '🖼️')
   const [photo, setPhoto] = useState<File | null>(null)
@@ -49,7 +49,7 @@ export function CardForm({ t, card, categories, defaultCategory, defaultLevel, o
     setError(null)
     let saved: AdminCard
     try {
-      const input = { level, category, image: emoji.trim() || '🖼️', words: { sv: sv.trim(), en: en.trim() } }
+      const input = { levels, category, image: emoji.trim() || '🖼️', words: { sv: sv.trim(), en: en.trim() } }
       saved = savedCard ? await api.updateCard(savedCard.id, input) : await api.createCard(input)
       setSavedCard(saved)
       onSaved(saved)
@@ -115,27 +115,36 @@ export function CardForm({ t, card, categories, defaultCategory, defaultLevel, o
           <input value={en} maxLength={100} onChange={(e) => setEn(e.target.value.toUpperCase())} />
         </label>
 
-        <div className="field-row">
-          <label className="field">
-            <span>{t.category}</span>
-            <select value={category} onChange={(e) => setCategory(e.target.value)}>
-              {categories.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>{t.level}</span>
-            <select value={level} onChange={(e) => setLevel(Number(e.target.value))}>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </select>
-          </label>
+        <label className="field">
+          <span>{t.category}</span>
+          <select value={category} onChange={(e) => setCategory(e.target.value)}>
+            {categories.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.icon} {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <div className="field">
+          <span>{t.levels}</span>
+          <div className="segmented" role="group" aria-label={t.levels}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                type="button"
+                key={n}
+                aria-pressed={levels.includes(n)}
+                className={levels.includes(n) ? 'active' : ''}
+                onClick={() =>
+                  setLevels((ls) =>
+                    ls.includes(n) ? (ls.length > 1 ? ls.filter((l) => l !== n) : ls) : [...ls, n].sort((a, b) => a - b),
+                  )
+                }
+              >
+                {n}
+              </button>
+            ))}
+          </div>
         </div>
 
         <label className="field">

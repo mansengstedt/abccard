@@ -41,7 +41,7 @@ public class CardService {
 
     public CardAdminDto update(Long id, CardUpdateRequest req) {
         Card card = get(id);
-        if (req.level() != null) card.setLevel(req.level());
+        if (req.levels() != null) card.replaceLevels(req.levels());
         if (req.category() != null) card.setCategory(categories.get(req.category()));
         if (req.image() != null) card.setImage(req.image().trim());
         if (req.words() != null) {
@@ -89,7 +89,7 @@ public class CardService {
 
     private CardAdminDto create(CardImportRequest req) {
         Card card = new Card();
-        card.setLevel(req.level());
+        card.replaceLevels(req.effectiveLevels());
         card.setCategory(categories.get(req.category()));
         card.setImage(req.image().trim());
         for (Map.Entry<String, String> e : req.words().entrySet()) {
