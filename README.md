@@ -78,7 +78,10 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
 - **Ledtråd**: N bilder (N = `hint.image.count` i DB) varav en är rätt. Bilder från samma nivå föredras.
 - **Rätt svar** → kortet vänds, röst säger beröm, automatiskt nästa kort efter ~2,6 s.
 - **Fel svar** → kortet skakar, bilden tonas ut, röst säger "Prova med ett annat ord".
-- **Nästa kort**-knapp ovanför kortet.
+- **Nästa kort** ➡️ och **föregående kort** ⬅️ ovanför kortet. Ett kort man går tillbaka till och redan klarat ger
+  inte stjärna eller present igen.
+- **Slumpning**: kort som visats många gånger under sessionen får mindre chans (vikt 1/(1+n)², se `WeightedPicker`).
+  Räkningen börjar om när man byter användare, kategori, nivå eller språk.
 - **Inställningar per spelare** (⚙️): språk (sv/en), kortläge, nivå 1–5, kategorier, ljud av/på, belöning efter 1/3/5/10 rätt eller av,
   svarsläge (Klick; Tal och Tal+klick visas men är avstängda i v1).
 - **Belöningar**: efter X rätt får barnet ett föremål (glass, ballong, nalle …) som sparas och visas på hyllan
@@ -147,6 +150,7 @@ Familj och Kompisar är tomma och fylls med egna kort och foton.
 | DELETE | `/api/players/{id}/rewards` | Nollställ presenter och räknaren mot nästa present |
 | GET | `/api/categories?language=sv` | Kategorier med symbol |
 | GET | `/api/game/next?language=sv&level=1&excludeCardId=&categories=ANIMALS&categories=FRUIT` | Slumpa nästa kort (utan `categories` = alla) |
+| POST | `/api/game/next` | Som ovan men med `{language, level, excludeCardId, categories, shownCounts}`: kort som visats ofta i sessionen får mindre chans (vikt 1/(1+n)²) |
 | GET | `/api/game/cards/{id}/hint?language=sv&mode=TEXT` | Ledtråd: bilder (`mode=TEXT`) eller ord (`mode=SYMBOL`) |
 | POST | `/api/game/answer` | Rätta svar: `{playerId, cardId, language}` plus `selectedCardId`, `typedText` eller `spokenText` |
 | GET | `/api/cards` | Lista alla kort |

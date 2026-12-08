@@ -89,12 +89,17 @@ export const api = {
 
   categories: (language: Language) => request<Category[]>(`/categories?language=${language}`),
 
-  nextCard: (language: Language, level: number, excludeCardId?: number, categories: string[] = []) => {
-    const params = new URLSearchParams({ language, level: String(level) })
-    if (excludeCardId != null) params.set('excludeCardId', String(excludeCardId))
-    categories.forEach((c) => params.append('categories', c))
-    return request<Card>(`/game/next?${params}`)
-  },
+  /**
+   * Nästa kort. shownCounts (kort-id → antal visningar i sessionen) gör att ofta visade kort får
+   * mindre chans att väljas igen.
+   */
+  nextCard: (
+    language: Language,
+    level: number,
+    excludeCardId?: number,
+    categories: string[] = [],
+    shownCounts: Record<number, number> = {},
+  ) => request<Card>('/game/next', json('POST', { language, level, excludeCardId, categories, shownCounts })),
   hint: (cardId: number, language: Language, mode: CardMode) =>
     request<HintOption[]>(`/game/cards/${cardId}/hint?language=${language}&mode=${mode}`),
   answer: (body: {
@@ -104,6 +109,8 @@ export const api = {
     selectedCardId?: number
     spokenText?: string
     typedText?: string
+    /** Kortet är redan besvarat rätt (man har gått tillbaka); ger ingen stjärna eller present. */
+    repeat?: boolean
   }) => request<AnswerResult>('/game/answer', json('POST', body)),
 
   // Kortadministration (ändringar kräver inloggad administratör)

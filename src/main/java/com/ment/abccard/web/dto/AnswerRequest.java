@@ -14,5 +14,7 @@ public record AnswerRequest(
         @NotNull @Pattern(regexp = "sv|en") String language,
         Long selectedCardId,
         String spokenText,
-        String typedText) {
+        String typedText,
+        /** Kortet är redan besvarat rätt (man har gått tillbaka); rätt svar ger då varken stjärna eller present. */
+        Boolean repeat) {
 }

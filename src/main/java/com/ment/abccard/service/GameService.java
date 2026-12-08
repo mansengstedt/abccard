@@ -26,6 +26,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
@@ -57,6 +58,16 @@ public class GameService {
      */
     @Transactional(readOnly = true)
     public CardDto nextCard(String language, int level, Long excludeCardId, Collection<String> categories) {
+        return nextCard(language, level, excludeCardId, categories, Map.of());
+    }
+
+    /**
+     * Som ovan, men kort som visats många gånger under sessionen ({@code shownCounts}) får mindre chans,
+     * se {@link WeightedPicker}.
+     */
+    @Transactional(readOnly = true)
+    public CardDto nextCard(String language, int level, Long excludeCardId, Collection<String> categories,
+                            Map<Long, Integer> shownCounts) {
         List<CardText> candidates = categories == null || categories.isEmpty()
                 ? cardTexts.findByLanguageAndLevel(language, level)
                 : cardTexts.findByLanguageAndLevelAndCategories(language, level,
@@ -68,7 +79,8 @@ public class GameService {
         if (excludeCardId != null && candidates.size() > 1) {
             candidates = candidates.stream().filter(t -> !t.getCard().getId().equals(excludeCardId)).toList();
         }
-        return CardDto.from(candidates.get(ThreadLocalRandom.current().nextInt(candidates.size())));
+        return CardDto.from(WeightedPicker.pick(candidates, t -> t.getCard().getId(), shownCounts,
+                ThreadLocalRandom.current()));
     }
 
     /**
@@ -140,7 +152,9 @@ public class GameService {
         access.requireCanActAs(player);
 
         RewardDto earned = null;
-        if (correct && player.getRewardEvery() > 0) {
+        // Ett kort man gått tillbaka till och redan klarat räknas inte igen, så att samma present inte kan tjänas två gånger.
+        boolean counts = !Boolean.TRUE.equals(req.repeat());
+        if (correct && counts && player.getRewardEvery() > 0) {
             player.setCorrectSinceReward(player.getCorrectSinceReward() + 1);
             if (player.getCorrectSinceReward() >= player.getRewardEvery()) {
                 player.setCorrectSinceReward(0);

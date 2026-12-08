@@ -14,6 +14,8 @@ import { SettingsPanel } from './SettingsPanel'
 import { WordCard } from './WordCard'
 
 const AUTO_NEXT_MS = 2600
+/** Så många kort bakåt man kan gå. */
+const HISTORY_MAX = 50
 const SHAKE_MS = 600
 
 interface Props {
@@ -49,6 +51,17 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
   const cardRef = useRef<Card | null>(null)
   cardRef.current = card
 
+  /**
+   * Historik över visade kort så att man kan gå tillbaka (⬅️) och fram igen (➡️).
+   * solvedIds: kort som redan besvarats rätt; ett nytt rätt svar på dem ger varken stjärna eller present.
+   */
+  const historyRef = useRef<Card[]>([])
+  const posRef = useRef(-1)
+  const solvedIds = useRef<Set<number>>(new Set())
+  /** Antal gånger varje kort slumpats fram i sessionen; nollställs när urvalet ändras eller man byter användare. */
+  const shownCounts = useRef<Record<number, number>>({})
+  const [canGoBack, setCanGoBack] = useState(false)
+
   const clearTimer = () => {
     if (timer.current !== undefined) window.clearTimeout(timer.current)
     timer.current = undefined
@@ -62,27 +75,56 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
   // Sträng som beroende, så att ett nytt kort bara hämtas när urvalet faktiskt ändras.
   const categoryKey = player.categories.join(',')
 
+  const resetCardState = () => {
+    setFlipped(false)
+    setSolved(false)
+    setHints(null)
+    setWrongIds(new Set())
+    setTyped('')
+  }
+
+  /** Visar kortet på plats pos i historiken. */
+  const showFromHistory = (pos: number) => {
+    clearTimer()
+    stopSpeaking()
+    posRef.current = pos
+    setCard(historyRef.current[pos])
+    setError(null)
+    setCanGoBack(pos > 0)
+    resetCardState()
+  }
+
+  /** Nästa kort: framåt i historiken om man har gått tillbaka, annars ett nytt slumpat kort. */
   const loadNext = useCallback(async () => {
+    if (posRef.current < historyRef.current.length - 1) {
+      showFromHistory(posRef.current + 1)
+      return
+    }
     clearTimer()
     stopSpeaking()
     setBusy(true)
     try {
       const selected = categoryKey ? categoryKey.split(',') : []
-      const next = await api.nextCard(player.language, player.level, cardRef.current?.id, selected)
+      const next = await api.nextCard(player.language, player.level, cardRef.current?.id, selected, shownCounts.current)
+      shownCounts.current[next.id] = (shownCounts.current[next.id] ?? 0) + 1
+      const history = [...historyRef.current, next].slice(-HISTORY_MAX)
+      historyRef.current = history
+      posRef.current = history.length - 1
+      setCanGoBack(history.length > 1)
       setCard(next)
       setError(null)
     } catch (e) {
       setCard(null)
       setError(e instanceof ApiError && e.status === 404 ? t.noCards : t.error)
     } finally {
-      setFlipped(false)
-      setSolved(false)
-      setHints(null)
-      setWrongIds(new Set())
-      setTyped('')
+      resetCardState()
       setBusy(false)
     }
   }, [player.language, player.level, categoryKey, t])
+
+  const goBack = () => {
+    if (posRef.current > 0) showFromHistory(posRef.current - 1)
+  }
 
   // Byte av kortläge: samma kort, men börja om med framsidan och utan ledtråd.
   useEffect(() => {
@@ -94,8 +136,13 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
     setTyped('')
   }, [mode])
 
-  // Nytt kort när språk eller nivå ändras (och vid start).
+  // Nytt kort när språk, nivå eller kategorier ändras (och vid start). Historiken gäller det gamla urvalet.
   useEffect(() => {
+    historyRef.current = []
+    posRef.current = -1
+    solvedIds.current = new Set()
+    shownCounts.current = {}
+    setCanGoBack(false)
     void loadNext()
     return clearTimer
   }, [loadNext])
@@ -127,10 +174,13 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
         language: player.language,
         selectedCardId: choice.option?.cardId,
         typedText: choice.typedText,
+        // Redan besvarat rätt (man har gått tillbaka): räknas inte mot stjärnor och presenter.
+        repeat: solvedIds.current.has(card.id),
       })
       setError(null)
       onSetProgress(result.correctSinceReward)
       if (result.correct) {
+        solvedIds.current.add(card.id)
         setSolved(true)
         setFlipped(true)
         if (result.reward) {
@@ -221,6 +271,15 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
 
       <main className="play-area">
         <div className="above-card">
+          <button
+            className="btn next-btn icon-only"
+            title={t.previousCard}
+            aria-label={t.previousCard}
+            onClick={goBack}
+            disabled={!canGoBack || busy}
+          >
+            <span aria-hidden>⬅️</span>
+          </button>
           <div className="segmented mode-switch" role="group" aria-label={t.cardMode}>
             <button
               className={mode === 'TEXT' ? 'active' : ''}

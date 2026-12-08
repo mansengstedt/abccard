@@ -6,6 +6,7 @@ import com.ment.abccard.web.dto.AnswerRequest;
 import com.ment.abccard.web.dto.AnswerResult;
 import com.ment.abccard.web.dto.CardDto;
 import com.ment.abccard.web.dto.HintOptionDto;
+import com.ment.abccard.web.dto.NextCardRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -30,6 +31,13 @@ public class GameController {
                         @RequestParam(required = false) Long excludeCardId,
                         @RequestParam(required = false) List<String> categories) {
         return service.nextCard(language, level, excludeCardId, categories);
+    }
+
+    /** Nästa kort med viktad slumpning efter hur många gånger korten visats i sessionen. */
+    @PostMapping("/next")
+    public CardDto next(@Valid @RequestBody NextCardRequest request) {
+        return service.nextCard(request.language(), request.level(), request.excludeCardId(), request.categories(),
+                request.shownCounts());
     }
 
     @GetMapping("/cards/{cardId}/hint")
