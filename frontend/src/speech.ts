@@ -122,6 +122,33 @@ export function speak(text: string, language: Language, enabled: boolean, overri
   }
 }
 
+/**
+ * iOS/iPadOS (Safari och appar på hemskärmen) spelar bara upp tal som startats i en användarhändelse.
+ * Berömmet sägs först när svaret kommit från servern, alltså utanför klicket. Ett tyst yttrande vid
+ * första trycket "låser upp" talsyntesen för resten av sessionen.
+ */
+export function unlockSpeechOnFirstTouch() {
+  if (!supported()) return
+  const unlock = () => {
+    const u = new SpeechSynthesisUtterance(' ')
+    u.volume = 0
+    window.speechSynthesis.speak(u)
+    window.removeEventListener('pointerdown', unlock)
+    window.removeEventListener('keydown', unlock)
+  }
+  window.addEventListener('pointerdown', unlock, { once: true })
+  window.addEventListener('keydown', unlock, { once: true })
+}
+
+/** Kort vibration (Android) som extra återkoppling vid fel svar. iOS saknar stöd och ignorerar anropet. */
+export function vibrate(ms = 120) {
+  try {
+    navigator.vibrate?.(ms)
+  } catch {
+    /* inte tillgängligt */
+  }
+}
+
 export function stopSpeaking() {
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel()
 }

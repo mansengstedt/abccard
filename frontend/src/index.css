@@ -348,3 +348,205 @@ input[type='password'], .voice-tip { text-transform: none; }
 .level-stairs text { fill: white; font-size: 11px; font-weight: 900; font-family: inherit; }
 .category-icons { display: inline-flex; gap: 0.15rem; font-size: 1.5rem; line-height: 1; max-width: 32vw; overflow: hidden; }
 .setting .level-stairs { margin-top: 0.2rem; }
+
+/* =====================================================================
+   MOBIL OCH IPAD
+   - Kortets storlek räknas från både bredd och höjd (dvh = synlig höjd, även när
+     adressfältet eller tangentbordet visas), så att allt ryms utan att scrolla.
+   - Stående: allt i en kolumn. Liggande: kortet till vänster, knappar och svar till höger.
+   - Surfplatta (iPad): större text, knappar och kort.
+   - Safe areas: marginaler för notch, rundade hörn och hemindikator.
+   ===================================================================== */
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { overscroll-behavior: none; }               /* ingen "dra för att uppdatera" mitt i spelet */
+img, .picture, button { -webkit-touch-callout: none; } /* ingen meny vid långt tryck på bilder/knappar */
+input, select, textarea { font-size: max(16px, 1em); } /* iOS zoomar in fält med text under 16 px */
+#root { min-height: 100vh; min-height: 100dvh; }
+
+/* Safe areas */
+.start, .admin-cards {
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+  padding-bottom: max(3rem, env(safe-area-inset-bottom));
+}
+.start { padding-top: max(1.5rem, env(safe-area-inset-top)); }
+.admin-cards { padding-top: max(1rem, env(safe-area-inset-top)); }
+.overlay {
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+           max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+}
+.panel, .reward-box { max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }
+
+/* ---------- spelsidan ---------- */
+.game {
+  min-height: 100vh; min-height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+  /* höjd som tas av allt utom kortet i stående läge */
+  --chrome: 330px;
+  --card-max: 460px;
+  --card-w: clamp(200px, min(92vw, calc((100dvh - var(--chrome)) * 4 / 3)), var(--card-max));
+}
+.game.mode-symbol { --chrome: 400px; }
+.game.has-hints { --chrome: 470px; }
+.game.mode-symbol.has-hints { --chrome: 620px; }
+
+.card-scene, .card-placeholder { width: var(--card-w); }
+.answer-form { width: var(--card-w); }
+.play-area { gap: 1rem; }
+.player-chip span { max-width: 28vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Små telefoner (iPhone SE, mini) */
+@media (max-width: 380px) {
+  .topbar { gap: 0.5rem; padding: 0.6rem 0.7rem; }
+  .icon-btn { width: 44px; height: 44px; font-size: 1.3rem; }
+  .mode-switch button, .next-btn.icon-only { min-width: 76px; width: auto; height: 58px; font-size: 1.9rem; }
+  .next-btn.icon-only { width: 76px; }
+  .mode-switch .abc-icon { font-size: 1.6rem; }
+  .round-btn { width: 68px; height: 68px; font-size: 2.1rem; }
+  .hint-option { width: 88px; height: 88px; }
+  .hint-option.word-option { min-width: 88px; height: 64px; padding: 0 0.8rem; }
+  .hint-word { font-size: 1.35rem; }
+  .answer-input { font-size: 1.5rem; }
+  .player-button { width: 136px; }
+  .avatar { width: 96px; height: 96px; }
+}
+
+/* Surfplatta (iPad) och stora skärmar: allt större */
+@media (min-width: 768px) and (min-height: 700px) {
+  html { font-size: 18px; }
+  .game { --card-max: 640px; --chrome: 420px; }
+  .game.mode-symbol { --chrome: 500px; }
+  .game.has-hints { --chrome: 600px; }
+  .game.mode-symbol.has-hints { --chrome: 720px; }
+  .topbar { padding: 1rem 1.5rem; }
+  .topbar .avatar { width: 56px !important; height: 56px !important; }
+  .icon-btn { width: 60px; height: 60px; font-size: 1.8rem; }
+  .level-badge .level-stairs { width: 120px; height: auto; }
+  .category-icons { font-size: 2rem; }
+  .mode-switch button, .next-btn.icon-only { min-width: 112px; height: 80px; font-size: 2.7rem; }
+  .next-btn.icon-only { width: 112px; }
+  .mode-switch .abc-icon { font-size: 2.3rem; }
+  .round-btn { width: 108px; height: 108px; font-size: 3.3rem; }
+  .hint-option { width: 140px; height: 140px; border-radius: 28px; }
+  .hint-option .picture-emoji { font-size: 5.2rem; }
+  .hint-option.word-option { min-width: 140px; height: 96px; }
+  .hint-word { font-size: 2.3rem; }
+  .answer-input { font-size: 2.4rem; }
+  .player-button { width: 200px; }
+  .player-select .avatar { width: 150px; height: 150px; font-size: 90px; }
+  .brand-letters { font-size: 5.5rem; }
+  .player-select h1 { font-size: 2.6rem; }
+  .panel { width: min(680px, 100%); }
+  .settings .segmented button { padding: 0.65rem 1.2rem; }
+  .card-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .reward-picture.picture-emoji { font-size: 11rem; }
+  .shelf-item .picture-emoji { font-size: 2.6rem; }
+  .progress { font-size: 2.4rem; }
+}
+
+/* Liggande läge (telefon på sidan, iPad liggande, datorskärm):
+   kortet till vänster och styrningen till höger, så att kortet kan bli stort fast höjden är låg. */
+@media (orientation: landscape) and (min-aspect-ratio: 5/4) {
+  .play-area {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'card top'
+      'card actions'
+      'card form'
+      'card hints';
+    grid-template-rows: auto auto auto 1fr;
+    align-content: center;
+    justify-items: center;
+    column-gap: clamp(1rem, 4vw, 3rem);
+    row-gap: 1rem;
+    max-width: 1300px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .game { --chrome: 200px; --card-w: clamp(200px, min(52vw, calc((100dvh - var(--chrome)) * 4 / 3)), var(--card-max)); }
+  .game.mode-symbol, .game.has-hints, .game.mode-symbol.has-hints { --chrome: 200px; }
+  .above-card { grid-area: top; }
+  .card-scene, .card-placeholder { grid-area: card; align-self: center; }
+  .card-actions { grid-area: actions; }
+  .answer-form { grid-area: form; width: min(100%, 520px); }
+  .hint-panel { grid-area: hints; align-self: start; }
+}
+
+/* Telefon liggande: låg höjd, så kompakt topp och hylla */
+@media (orientation: landscape) and (max-height: 560px) {
+  .game { --chrome: 120px; }
+  .game.mode-symbol, .game.has-hints, .game.mode-symbol.has-hints { --chrome: 120px; }
+  .topbar { padding: 0.3rem 1rem; }
+  .topbar .avatar { width: 34px !important; height: 34px !important; }
+  .icon-btn { width: 40px; height: 40px; font-size: 1.2rem; }
+  .level-badge .level-stairs { width: 70px; height: auto; }
+  .category-icons { font-size: 1.2rem; }
+  .play-area { padding-top: 0; padding-bottom: 0.3rem; row-gap: 0.5rem; }
+  .mode-switch button, .next-btn.icon-only { min-width: 64px; height: 48px; font-size: 1.6rem; }
+  .next-btn.icon-only { width: 64px; }
+  .mode-switch .abc-icon { font-size: 1.4rem; }
+  .round-btn { width: 56px; height: 56px; font-size: 1.8rem; }
+  .card-actions { gap: 1.2rem; }
+  .hint-title { display: none; }
+  .hint-option { width: 72px; height: 72px; border-radius: 18px; }
+  .hint-option .picture-emoji { font-size: 2.8rem; }
+  .hint-option.word-option { min-width: 72px; height: 52px; padding: 0 0.7rem; }
+  .hint-word { font-size: 1.2rem; }
+  .answer-input { font-size: 1.3rem; padding: 0.3rem 0.6rem; }
+  .shelf { flex-direction: row; justify-content: center; padding: 0.2rem 1rem 0.4rem; gap: 1rem; }
+  .progress { font-size: 1.2rem; }
+  .shelf-item .picture-emoji { font-size: 1.3rem; }
+  .shelf-items { padding: 0.1rem 0.5rem; }
+  .card-face { border-width: 4px; }
+  .back-word { font-size: 1.1rem; }
+}
+
+/* Inställningar och dialoger på telefon: blad som kommer upp nerifrån och fyller bredden */
+@media (max-width: 600px) and (orientation: portrait) {
+  .overlay:has(> .settings), .overlay:has(> .card-form) { align-items: end; padding-left: 0; padding-right: 0; padding-bottom: 0; }
+  .settings, .card-form {
+    width: 100%;
+    border-radius: 28px 28px 0 0;
+    max-height: 92dvh;
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    animation: sheet 0.25s ease-out;
+  }
+}
+@keyframes sheet { from { transform: translateY(40%); opacity: 0.4; } }
+
+/* ---------- toppraden får alltid plats ---------- */
+.topbar { min-width: 0; }
+.player-chip { flex-shrink: 1; min-width: 0; }
+.level-badge { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.topbar-actions { flex-shrink: 0; }
+.category-icons { min-width: 0; flex-shrink: 1; }
+@media (max-width: 430px) {
+  .topbar { gap: 0.4rem; padding-left: 0.6rem; padding-right: 0.6rem; }
+  .player-chip { padding-right: 0.7rem; font-size: 1rem; }
+  .player-chip span { max-width: 22vw; }
+  .level-badge { gap: 0.3rem; }
+  .level-badge .level-stairs { width: 58px; height: auto; flex-shrink: 0; }
+  .category-icons { font-size: 1.15rem; }
+  .icon-btn { width: 42px; height: 42px; font-size: 1.25rem; }
+  .topbar-actions { gap: 0.4rem; }
+}
+
+/* Kortet krymper aldrig under 240 px; visas ledtråden på en liten telefon scrollas den fram i stället. */
+.game { --card-w: clamp(240px, min(92vw, calc((100dvh - var(--chrome)) * 4 / 3)), var(--card-max)); }
+.answer-form { width: min(92vw, max(var(--card-w), 340px)); }
+@media (min-width: 768px) and (min-height: 700px) {
+  .answer-form { width: min(92vw, max(var(--card-w), 480px)); }
+}
+/* Liggande: definieras sist så att de vinner över reglerna ovan (media queries ger ingen högre specificitet). */
+@media (orientation: landscape) and (min-aspect-ratio: 5/4) {
+  .game { --card-w: clamp(200px, min(52vw, calc((100dvh - var(--chrome)) * 4 / 3)), var(--card-max)); }
+  .answer-form { width: min(100%, 560px); }
+  /* Stjärnor och presenter på en rad så att höjden räcker till kortet */
+  .shelf { flex-direction: row; justify-content: center; gap: 1rem; padding-top: 0.3rem; }
+  .hint-options { gap: 0.8rem; }
+}
