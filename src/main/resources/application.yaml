@@ -1,3 +1,6 @@
+server:
+  port: ${SERVER_PORT:8199}
+
 spring:
   application:
     name: abccard
@@ -22,3 +25,19 @@ abccard:
   admin:
     name: ${ABCCARD_ADMIN_NAME:Admin}
     password: ${ABCCARD_ADMIN_PASSWORD:}
+
+---
+# Profil för att köra mot en redan startad databas (t.ex. starta AbccardApplication från IntelliJ
+# med "Active profiles: postgresql"). Starta databasen själv först: docker compose up -d
+spring:
+  config:
+    activate:
+      on-profile: postgresql
+  docker:
+    compose:
+      enabled: false
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:15432/mydatabase}
+    username: ${DB_USERNAME:myuser}
+    password: ${DB_PASSWORD:secret}
+    driver-class-name: org.postgresql.Driver

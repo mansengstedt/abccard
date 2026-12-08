@@ -23,13 +23,13 @@ en röst säger "Bravo, det var rätt!" och spelet går vidare till nästa kort.
 # Frontend
 cd frontend
 npm install
-npm run dev          # http://localhost:5173  (proxar /api till :8080)
+npm run dev          # http://localhost:5173  (proxar /api till :8199)
 ```
 
 `vite` lyssnar på alla nätverksgränssnitt (`host: true`), så spelet kan testas på mobilen via
 `http://<datorns-ip>:5173`. Obs: taligenkänning i webbläsare kräver https (eller localhost).
 
-Swagger UI: http://localhost:8080/swagger-ui.html
+Swagger UI: http://localhost:8199/swagger-ui.html
 
 ### Administratör
 
