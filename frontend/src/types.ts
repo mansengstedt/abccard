@@ -3,6 +3,9 @@ export type Language = 'sv' | 'en'
 /** Hur barnet svarar. Bara CLICK är implementerat i första versionen. */
 export type InputMode = 'CLICK' | 'VOICE' | 'BOTH'
 
+/** TEXT: kortet visar ordet, baksidan bilden. SYMBOL: kortet visar bilden och barnet skriver eller väljer ordet. */
+export type CardMode = 'TEXT' | 'SYMBOL'
+
 export interface Player {
   id: number
   name: string
@@ -18,10 +21,11 @@ export interface Player {
   admin: boolean
   /** Valda kategorikoder. Tom lista = alla kategorier. */
   categories: string[]
+  cardMode: CardMode
 }
 
 export type PlayerUpdate = Partial<
-  Pick<Player, 'name' | 'avatar' | 'language' | 'level' | 'soundEnabled' | 'inputMode' | 'rewardEvery' | 'categories'>
+  Pick<Player, 'name' | 'avatar' | 'language' | 'level' | 'soundEnabled' | 'inputMode' | 'rewardEvery' | 'categories' | 'cardMode'>
 >
 
 export interface Card {
@@ -32,9 +36,11 @@ export interface Card {
   image: string
 }
 
+/** Bild i TEXT-läge, ord i SYMBOL-läge. */
 export interface HintOption {
   cardId: number
-  image: string
+  image: string | null
+  word: string | null
 }
 
 export interface Reward {

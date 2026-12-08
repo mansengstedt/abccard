@@ -62,6 +62,7 @@ public class PlayerService {
         if (req.level() != null) p.setLevel(req.level());
         if (req.soundEnabled() != null) p.setSoundEnabled(req.soundEnabled());
         if (req.inputMode() != null) p.setInputMode(req.inputMode());
+        if (req.cardMode() != null) p.setCardMode(req.cardMode());
         if (req.rewardEvery() != null) {
             p.setRewardEvery(req.rewardEvery());
             p.setCorrectSinceReward(0);

@@ -3,6 +3,7 @@ import type {
   AnswerResult,
   Card,
   CardInput,
+  CardMode,
   Category,
   GameSettings,
   HintOption,
@@ -93,14 +94,15 @@ export const api = {
     categories.forEach((c) => params.append('categories', c))
     return request<Card>(`/game/next?${params}`)
   },
-  hint: (cardId: number, language: Language) =>
-    request<HintOption[]>(`/game/cards/${cardId}/hint?language=${language}`),
+  hint: (cardId: number, language: Language, mode: CardMode) =>
+    request<HintOption[]>(`/game/cards/${cardId}/hint?language=${language}&mode=${mode}`),
   answer: (body: {
     playerId: number
     cardId: number
     language: Language
     selectedCardId?: number
     spokenText?: string
+    typedText?: string
   }) => request<AnswerResult>('/game/answer', json('POST', body)),
 
   // Kortadministration (ändringar kräver inloggad administratör)

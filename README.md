@@ -57,13 +57,22 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
 - **Kortadministration** (inloggad administratör → *🃏 Kort*): filtrera på kategori/nivå, skapa nya kort, ändra ord,
   nivå, kategori och emoji, ta bort kort samt **koppla ett foto till ett kort**. Fotot visas i stället för emojin, både
   på kortets baksida och som ledtrådsbild. Passar bra för Familj och Kompisar, t.ex. kortet MAMMA med ett foto på mamma.
-- **Kort** med ord på framsidan (versaler, färgglada bokstäver) och bild på baksidan, 3D-vändning.
+- **Kortläge** väljs med knapparna 🔤 *Text* / 🖼️ *Symbol* ovanför kortet eller under ⚙️ → *Kortläge* (sparas per spelare):
+  - **TEXT**: ordet med versaler på framsidan, bilden på baksidan. Ledtråden visar bilder att välja bland.
+  - **SYMBOL**: bilden på framsidan, ordet på baksidan. Barnet skriver ordet i fältet under kortet (visas alltid med
+    versaler) eller väljer bland ord i ledtråden (t.ex. MAMMA, PAPPA, FARMOR – ord från samma kategori föredras).
+- **Fonetisk rättning** av inskrivna (och framöver talade) ord, se `PhoneticMatcher`: ord som låter likadant godkänns
+  även om de är felstavade, t.ex. MAMA → MAMMA, ELIFANT → ELEFANT, SJÖLDPADA → SKÖLDPADDA, JIRAF → GIRAFF,
+  men inte PAPPA → MAMMA. Stavningar som låter lika slås ihop (CK/K, C/K/S, Z/S, W/V, mjukt G/J, SJ/SCH/SK, TJ/KJ,
+  Ä/E, Å/O, dubbelteckning) och närliggande ljud (B/P, D/T, G/K, F/V, M/N …) räknas som halva fel.
+  Tillåtet antal fel är `speech.max.distance` (1) plus 1 för ord med minst 6 ljud och plus 1 till från 9 ljud.
+- **Kort** med 3D-vändning och färgglada bokstäver som alltid ryms på en rad.
 - **Knappar under kortet**: 🔄 *Visa baksidan* och 💡 *Visa en ledtråd*.
 - **Ledtråd**: N bilder (N = `hint.image.count` i DB) varav en är rätt. Bilder från samma nivå föredras.
 - **Rätt svar** → kortet vänds, röst säger beröm, automatiskt nästa kort efter ~2,6 s.
 - **Fel svar** → kortet skakar, bilden tonas ut, röst säger "Prova med ett annat ord".
 - **Nästa kort**-knapp ovanför kortet.
-- **Inställningar per spelare** (⚙️): språk (sv/en), nivå 1–5, ljud av/på, belöning efter 3/5/10 rätt eller av,
+- **Inställningar per spelare** (⚙️): språk (sv/en), kortläge, nivå 1–5, kategorier, ljud av/på, belöning efter 1/3/5/10 rätt eller av,
   svarsläge (Klick; Tal och Tal+klick visas men är avstängda i v1).
 - **Belöningar**: efter X rätt får barnet ett föremål (glass, ballong, nalle …) som sparas och visas på hyllan
   längst ned, tillsammans med stjärnor som visar hur nära nästa belöning man är.
@@ -73,13 +82,13 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
 | Nyckel | Default | Betydelse |
 |--------|---------|-----------|
 | `hint.image.count` | 3 | Antal ledtrådsbilder (inkl. rätt) |
-| `speech.max.distance` | 1 | Tillåten avvikelse (Levenshtein) för talat svar, t.ex. SON → SOL |
+| `speech.max.distance` | 1 | Grundtolerans för inskrivna och talade svar (fonetiskt avstånd), se *Fonetisk rättning* |
 | `reward.default.every` | 3 | Standard för nya spelare: antal rätt per belöning |
 | `player.max.count` | 5 | Max antal spelare |
 
 ## Datamodell
 
-- `player` – namn, foto (bytea) eller emoji-avatar, roll (`PLAYER`/`ADMIN`), lösenordshash (admin), språk, nivå, ljud, svarsläge, belöningsintervall
+- `player` – namn, foto (bytea) eller emoji-avatar, roll (`PLAYER`/`ADMIN`), lösenordshash (admin), språk, nivå, kortläge (`TEXT`/`SYMBOL`), ljud, svarsläge, belöningsintervall
 - `card` – nivå (1–5), kategori, emoji/bild-URL och `photo_updated_at` (satt när foto finns)
 - `card_photo` – uppladdat foto per kort (egen tabell så att bilddata inte läses i onödan)
 - `category` – kategorier med namn på svenska och engelska och sorteringsordning
@@ -106,8 +115,8 @@ Familj och Kompisar är tomma och fylls med egna kort och foton.
 | GET | `/api/players/{id}/rewards?language=sv` | Insamlade belöningar |
 | GET | `/api/categories?language=sv` | Kategorier |
 | GET | `/api/game/next?language=sv&level=1&excludeCardId=&categories=ANIMALS&categories=FRUIT` | Slumpa nästa kort (utan `categories` = alla) |
-| GET | `/api/game/cards/{id}/hint?language=sv` | Ledtrådsbilder |
-| POST | `/api/game/answer` | Rätta svar: `{playerId, cardId, language, selectedCardId}` eller `{…, spokenText}` |
+| GET | `/api/game/cards/{id}/hint?language=sv&mode=TEXT` | Ledtråd: bilder (`mode=TEXT`) eller ord (`mode=SYMBOL`) |
+| POST | `/api/game/answer` | Rätta svar: `{playerId, cardId, language}` plus `selectedCardId`, `typedText` eller `spokenText` |
 | GET | `/api/cards` | Lista alla kort |
 | POST | `/api/cards` | Ladda in kort (**admin**), t.ex. `[{"level":1,"category":"NATURE","image":"☀️","words":{"sv":"SOL","en":"SUN"}}]` |
 | PUT | `/api/cards/{id}` | Ändra kort (**admin**), alla fält valfria |
@@ -123,8 +132,8 @@ Familj och Kompisar är tomma och fylls med egna kort och foton.
 
 ## Förberett för tal (nästa steg)
 
-- Backend tar redan emot `spokenText` i `/api/game/answer` och jämför med `WordMatcher`
-  (versaler, bara bokstäver, ÅÄÖ behålls, Levenshtein ≤ `speech.max.distance`, matchar även enskilt ord i en fras som "en sol").
+- Backend tar redan emot `spokenText` i `/api/game/answer` och rättar det fonetiskt på samma sätt som inskrivna ord
+  (matchar även enskilt ord i en fras som "en sol").
 - `frontend/src/speech.ts` har `listenOnce(language)` som returnerar taligenkänningens alternativ.
   Det som återstår är en mikrofonknapp i `Game.tsx` för läge `VOICE`/`BOTH` som skickar alternativen som `spokenText`
   (och att aktivera knapparna i `SettingsPanel.tsx`).

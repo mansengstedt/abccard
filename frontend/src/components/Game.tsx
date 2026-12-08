@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../api'
 import { pick, texts } from '../i18n'
 import { speak, stopSpeaking } from '../speech'
-import type { Card, Category, HintOption, Player, PlayerUpdate, Reward } from '../types'
+import type { Card, CardMode, Category, HintOption, Player, PlayerUpdate, Reward } from '../types'
 import { HintPanel } from './HintPanel'
 import { PlayerAvatar } from './PlayerAvatar'
 import { RewardOverlay } from './RewardOverlay'
@@ -38,6 +38,9 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
   const [reward, setReward] = useState<Reward | null>(null)
   const [rewards, setRewards] = useState<Reward[]>([])
   const [showSettings, setShowSettings] = useState(false)
+  const [typed, setTyped] = useState('')
+  const inputRef = useRef<HTMLInputElement>(null)
+  const mode: CardMode = player.cardMode ?? 'TEXT'
 
   const timer = useRef<number | undefined>(undefined)
   const cardRef = useRef<Card | null>(null)
@@ -73,9 +76,20 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
       setSolved(false)
       setHints(null)
       setWrongIds(new Set())
+      setTyped('')
       setBusy(false)
     }
   }, [player.language, player.level, categoryKey, t])
+
+  // Byte av kortläge: samma kort, men börja om med framsidan och utan ledtråd.
+  useEffect(() => {
+    clearTimer()
+    setFlipped(false)
+    setSolved(false)
+    setHints(null)
+    setWrongIds(new Set())
+    setTyped('')
+  }, [mode])
 
   // Nytt kort när språk eller nivå ändras (och vid start).
   useEffect(() => {
@@ -90,13 +104,14 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
   const showHint = async () => {
     if (!card || hints) return
     try {
-      setHints(await api.hint(card.id, player.language))
+      setHints(await api.hint(card.id, player.language, mode))
     } catch {
       setError(t.error)
     }
   }
 
-  const answer = async (option: HintOption) => {
+  /** Skickar ett svar: en vald ledtråd eller ett inskrivet ord. */
+  const answer = async (choice: { option?: HintOption; typedText?: string }) => {
     if (!card || busy || solved) return
     setBusy(true)
     try {
@@ -104,7 +119,8 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
         playerId: player.id,
         cardId: card.id,
         language: player.language,
-        selectedCardId: option.cardId,
+        selectedCardId: choice.option?.cardId,
+        typedText: choice.typedText,
       })
       onSetProgress(result.correctSinceReward)
       if (result.correct) {
@@ -113,14 +129,15 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
         if (result.reward) {
           const earned = result.reward
           setRewards((r) => [...r, earned])
-          say(`${pick(t.correctPhrases)} ${t.rewardPhrase(earned.name)}`)
+          say(`${pick(t.correctPhrases)} ${card.word.toLowerCase()}! ${t.rewardPhrase(earned.name)}`)
           timer.current = window.setTimeout(() => setReward(earned), 1200)
         } else {
-          say(pick(t.correctPhrases))
+          say(`${pick(t.correctPhrases)} ${card.word.toLowerCase()}!`)
           timer.current = window.setTimeout(() => void loadNext(), AUTO_NEXT_MS)
         }
       } else {
-        setWrongIds((s) => new Set(s).add(option.cardId))
+        const wrong = choice.option
+        if (wrong) setWrongIds((s) => new Set(s).add(wrong.cardId))
         setShake(true)
         window.setTimeout(() => setShake(false), SHAKE_MS)
         say(pick(t.wrongPhrases))
@@ -130,6 +147,18 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
     } finally {
       setBusy(false)
     }
+  }
+
+  const submitTyped = (e: FormEvent) => {
+    e.preventDefault()
+    if (typed.trim()) void answer({ typedText: typed.trim() })
+  }
+
+  /** Visa alltid versaler, oavsett shift/caps lock, utan att markören hoppar. */
+  const onTyped = (input: HTMLInputElement) => {
+    const { selectionStart, selectionEnd } = input
+    setTyped(input.value.toLocaleUpperCase(player.language === 'sv' ? 'sv-SE' : 'en-GB'))
+    requestAnimationFrame(() => inputRef.current?.setSelectionRange(selectionStart, selectionEnd))
   }
 
   const closeReward = () => {
@@ -172,12 +201,30 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
       </header>
 
       <main className="play-area">
-        <button className="btn next-btn" onClick={() => void loadNext()} disabled={busy && !card}>
-          {t.nextCard} <span aria-hidden>➡️</span>
-        </button>
+        <div className="above-card">
+          <div className="segmented mode-switch" role="group" aria-label={t.cardMode}>
+            <button
+              className={mode === 'TEXT' ? 'active' : ''}
+              title={t.modeTextHelp}
+              onClick={() => void onUpdatePlayer({ cardMode: 'TEXT' })}
+            >
+              🔤 {t.modeText}
+            </button>
+            <button
+              className={mode === 'SYMBOL' ? 'active' : ''}
+              title={t.modeSymbolHelp}
+              onClick={() => void onUpdatePlayer({ cardMode: 'SYMBOL' })}
+            >
+              🖼️ {t.modeSymbol}
+            </button>
+          </div>
+          <button className="btn next-btn" onClick={() => void loadNext()} disabled={busy && !card}>
+            {t.nextCard} <span aria-hidden>➡️</span>
+          </button>
+        </div>
 
         {card ? (
-          <WordCard card={card} flipped={flipped} shake={shake} celebrate={solved} />
+          <WordCard card={card} mode={mode} flipped={flipped} shake={shake} celebrate={solved} />
         ) : (
           <div className="card-placeholder">{error ?? t.loading}</div>
         )}
@@ -191,7 +238,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
               disabled={solved}
               onClick={() => setFlipped(!flipped)}
             >
-              {flipped ? '🔤' : '🔄'}
+              🔄
             </button>
             <button
               className="round-btn"
@@ -205,14 +252,37 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
           </div>
         )}
 
+        {card && mode === 'SYMBOL' && (
+          <form className="answer-form" onSubmit={submitTyped}>
+            <input
+              ref={inputRef}
+              className="answer-input"
+              value={typed}
+              placeholder={t.typeWord}
+              aria-label={t.typeWord}
+              maxLength={30}
+              autoCapitalize="characters"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="done"
+              disabled={solved}
+              onChange={(e) => onTyped(e.target)}
+            />
+            <button type="submit" className="btn primary" disabled={!typed.trim() || busy || solved}>
+              ✔️ {t.answer}
+            </button>
+          </form>
+        )}
+
         {card && hints && (
           <HintPanel
-            title={t.whichPicture}
+            title={mode === 'SYMBOL' ? t.whichWord : t.whichPicture}
             options={hints}
             wrongIds={wrongIds}
             correctId={solved ? card.id : null}
             disabled={busy || solved}
-            onPick={(o) => void answer(o)}
+            onPick={(o) => void answer({ option: o })}
           />
         )}
       </main>

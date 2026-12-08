@@ -1,5 +1,6 @@
 package com.ment.abccard.web;
 
+import com.ment.abccard.domain.CardMode;
 import com.ment.abccard.service.GameService;
 import com.ment.abccard.web.dto.AnswerRequest;
 import com.ment.abccard.web.dto.AnswerResult;
@@ -33,8 +34,9 @@ public class GameController {
 
     @GetMapping("/cards/{cardId}/hint")
     public List<HintOptionDto> hint(@PathVariable Long cardId,
-                                    @RequestParam @Pattern(regexp = "sv|en") String language) {
-        return service.hint(cardId, language);
+                                    @RequestParam @Pattern(regexp = "sv|en") String language,
+                                    @RequestParam(defaultValue = "TEXT") CardMode mode) {
+        return service.hint(cardId, language, mode);
     }
 
     @PostMapping("/answer")

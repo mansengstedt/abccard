@@ -1,5 +1,6 @@
 package com.ment.abccard.web.dto;
 
+import com.ment.abccard.domain.CardMode;
 import com.ment.abccard.domain.InputMode;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -18,5 +19,6 @@ public record PlayerSettingsRequest(
         InputMode inputMode,
         @Min(0) @Max(50) Integer rewardEvery,
         /** Kategorikoder att visa. Tom lista = alla kategorier. null = oförändrat. */
-        List<String> categories) {
+        List<String> categories,
+        CardMode cardMode) {
 }

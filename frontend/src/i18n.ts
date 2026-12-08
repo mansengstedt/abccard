@@ -71,6 +71,15 @@ const sv = {
   cardCount: (n: number) => `${n} kort`,
   photoTooLarge: 'Bilden är för stor. Prova en mindre bild.',
   photoFailed: 'Kortet sparades, men fotot kunde inte sparas.',
+  cardMode: 'Kortläge',
+  modeText: 'Text',
+  modeSymbol: 'Symbol',
+  modeTextHelp: 'Läs ordet och hitta bilden',
+  modeSymbolHelp: 'Titta på bilden och skriv ordet',
+  typeWord: 'Skriv ordet här',
+  answer: 'Svara',
+  whichWord: 'Vilket ord passar bilden?',
+  word: 'ord',
 }
 
 export type Texts = typeof sv
@@ -146,6 +155,15 @@ const en: Texts = {
   cardCount: (n: number) => `${n} cards`,
   photoTooLarge: 'The picture is too large. Try a smaller picture.',
   photoFailed: 'The card was saved, but the photo could not be saved.',
+  cardMode: 'Card mode',
+  modeText: 'Text',
+  modeSymbol: 'Symbol',
+  modeTextHelp: 'Read the word and find the picture',
+  modeSymbolHelp: 'Look at the picture and write the word',
+  typeWord: 'Write the word here',
+  answer: 'Answer',
+  whichWord: 'Which word matches the picture?',
+  word: 'word',
 }
 
 export const texts: Record<Language, Texts> = { sv, en }

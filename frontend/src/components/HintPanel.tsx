@@ -21,11 +21,11 @@ export function HintPanel({ title, options, wrongIds, correctId, disabled, onPic
           return (
             <button
               key={o.cardId}
-              className={`hint-option ${state}`}
+              className={`hint-option ${o.word != null ? 'word-option' : ''} ${state}`}
               disabled={disabled || wrongIds.has(o.cardId)}
               onClick={() => onPick(o)}
             >
-              <Picture value={o.image} />
+              {o.word != null ? <span className="hint-word">{o.word}</span> : <Picture value={o.image ?? '❓'} />}
             </button>
           )
         })}

@@ -1,7 +1,7 @@
 import type { Texts } from '../i18n'
-import type { Category, InputMode, Language, Player, PlayerUpdate } from '../types'
+import type { CardMode, Category, InputMode, Language, Player, PlayerUpdate } from '../types'
 
-const REWARD_OPTIONS = [0, 3, 5, 10]
+const REWARD_OPTIONS = [0, 1, 3, 5, 10]
 
 interface Props {
   t: Texts
@@ -47,6 +47,27 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
               </button>
             ))}
           </div>
+        </div>
+
+        <div className="setting">
+          <span>{t.cardMode}</span>
+          <div className="segmented">
+            {(
+              [
+                ['TEXT', `🔤 ${t.modeText}`],
+                ['SYMBOL', `🖼️ ${t.modeSymbol}`],
+              ] as [CardMode, string][]
+            ).map(([mode, label]) => (
+              <button
+                key={mode}
+                className={player.cardMode === mode ? 'active' : ''}
+                onClick={() => onChange({ cardMode: mode })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <small className="muted">{player.cardMode === 'TEXT' ? t.modeTextHelp : t.modeSymbolHelp}</small>
         </div>
 
         <div className="setting">
@@ -102,7 +123,7 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
                 className={player.rewardEvery === n ? 'active' : ''}
                 onClick={() => onChange({ rewardEvery: n })}
               >
-                {n === 0 ? t.off : `${n} ${t.words}`}
+                {n === 0 ? t.off : `${n} ${n === 1 ? t.word : t.words}`}
               </button>
             ))}
           </div>

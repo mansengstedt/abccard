@@ -1,5 +1,8 @@
 package com.ment.abccard.web.dto;
 
-/** En ledtrådsbild. Ordet skickas inte med så att svaret inte avslöjas. */
-public record HintOptionDto(Long cardId, String image) {
+/**
+ * Ett ledtrådsalternativ. I TEXT-läge visas bilder (word = null), i SYMBOL-läge ord (image = null),
+ * så att det som ska gissas inte avslöjas.
+ */
+public record HintOptionDto(Long cardId, String image, String word) {
 }

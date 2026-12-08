@@ -1,6 +1,7 @@
 package com.ment.abccard.web.dto;
 
 import com.ment.abccard.domain.InputMode;
+import com.ment.abccard.domain.CardMode;
 import com.ment.abccard.domain.Category;
 import com.ment.abccard.domain.Player;
 
@@ -20,7 +21,8 @@ public record PlayerDto(
         int correctSinceReward,
         boolean admin,
         /** Valda kategorikoder. Tom lista = alla. */
-        List<String> categories) {
+        List<String> categories,
+        CardMode cardMode) {
 
     public static PlayerDto from(Player p) {
         return new PlayerDto(p.getId(), p.getName(), p.getAvatar(), p.hasPhoto(), p.getLanguage(), p.getLevel(),
@@ -28,6 +30,7 @@ public record PlayerDto(
                 p.getCategories().stream()
                         .sorted(Comparator.comparingInt(Category::getSortOrder))
                         .map(Category::getCode)
-                        .toList());
+                        .toList(),
+                p.getCardMode());
     }
 }

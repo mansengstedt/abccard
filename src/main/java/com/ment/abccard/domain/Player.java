@@ -57,6 +57,10 @@ public class Player {
     @Column(nullable = false, length = 10)
     private Role role = Role.PLAYER;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "card_mode", nullable = false, length = 10)
+    private CardMode cardMode = CardMode.TEXT;
+
     /** Lösenordshash (bara för administratörer). */
     @Column(name = "password_hash")
     private String passwordHash;

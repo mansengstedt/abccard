@@ -19,9 +19,9 @@ public interface CardTextRepository extends JpaRepository<CardText, Long> {
     List<CardText> findByLanguageAndLevelAndCategories(@Param("language") String language, @Param("level") int level,
                                                        @Param("categories") Collection<String> categories);
 
-    @Query("select t from CardText t join fetch t.card c where t.language = :language")
+    @Query("select t from CardText t join fetch t.card c join fetch c.category where t.language = :language")
     List<CardText> findByLanguage(@Param("language") String language);
 
-    @Query("select t from CardText t join fetch t.card c where c.id = :cardId and t.language = :language")
+    @Query("select t from CardText t join fetch t.card c join fetch c.category where c.id = :cardId and t.language = :language")
     Optional<CardText> findByCardIdAndLanguage(@Param("cardId") Long cardId, @Param("language") String language);
 }

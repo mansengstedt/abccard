@@ -280,3 +280,19 @@ button:disabled { cursor: default; opacity: 0.45; }
 .field-row .field { flex: 1; }
 .card-picture.picture-img { object-fit: contain; border-radius: 18px; }
 .hint-option .picture-img { object-fit: cover; border-radius: 16px; width: 86%; height: 86%; }
+
+/* ---------- kortläge och svar med text ---------- */
+.above-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.8rem; }
+.mode-switch button { font-size: 1rem; padding: 0.55rem 1rem; background: white; }
+.mode-switch button.active { background: var(--c1); border-color: var(--c1); color: white; }
+.answer-form { display: flex; gap: 0.6rem; width: min(440px, 88vw); }
+.answer-input {
+  flex: 1; min-width: 0; font: inherit; font-size: 1.8rem; font-weight: 900; letter-spacing: 0.08em;
+  text-transform: uppercase; text-align: center; padding: 0.5rem 0.8rem; border-radius: 18px;
+  border: 3px solid #eadfb6; background: white; color: var(--ink);
+}
+.answer-input::placeholder { text-transform: none; letter-spacing: normal; font-size: 1.1rem; font-weight: 700; color: var(--muted); }
+.answer-input:focus { outline: none; border-color: var(--c1); }
+.hint-option.word-option { width: auto; min-width: 110px; height: 76px; padding: 0 1.2rem; }
+.hint-word { font-size: 1.7rem; font-weight: 900; letter-spacing: 0.06em; }
+.setting small { font-weight: 600; }

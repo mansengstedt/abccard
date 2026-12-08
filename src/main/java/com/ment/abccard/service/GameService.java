@@ -1,5 +1,7 @@
 package com.ment.abccard.service;
 
+import com.ment.abccard.domain.Card;
+import com.ment.abccard.domain.CardMode;
 import com.ment.abccard.domain.CardText;
 import com.ment.abccard.domain.Player;
 import com.ment.abccard.domain.PlayerReward;
@@ -24,9 +26,9 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Function;
 
 @Service
 @Transactional
@@ -70,49 +72,64 @@ public class GameService {
     }
 
     /**
-     * Ledtråd: rätt bild plus (hint.image.count - 1) andra bilder i slumpad ordning.
-     * Distraktorer från samma nivå föredras.
+     * Ledtråd: rätt alternativ plus (hint.image.count - 1) andra i slumpad ordning.
+     * I TEXT-läge är alternativen bilder, i SYMBOL-läge ord. Alternativ från samma kategori
+     * (t.ex. MAMMA, PAPPA, FARMOR) och närliggande nivå föredras. Inga två alternativ är lika.
      */
     @Transactional(readOnly = true)
-    public List<HintOptionDto> hint(Long cardId, String language) {
+    public List<HintOptionDto> hint(Long cardId, String language, CardMode mode) {
         CardText correct = cardTexts.findByCardIdAndLanguage(cardId, language)
                 .orElseThrow(() -> new NotFoundException("Kort " + cardId + " finns inte för språk " + language));
-        int level = correct.getCard().getLevel();
-        String correctImage = correct.getCard().displayImage();
+        Card card = correct.getCard();
+        boolean words = mode == CardMode.SYMBOL;
+        Function<CardText, String> shown = words
+                ? t -> WordMatcher.normalize(t.getWord())
+                : t -> t.getCard().displayImage();
 
         List<CardText> others = new ArrayList<>(cardTexts.findByLanguage(language).stream()
                 .filter(t -> !t.getCard().getId().equals(cardId))
-                .filter(t -> !Objects.equals(t.getCard().displayImage(), correctImage))
                 .toList());
         Collections.shuffle(others);
-        others.sort(Comparator.comparingInt(t -> Math.abs(t.getCard().getLevel() - level)));
+        Long categoryId = card.getCategory().getId();
+        others.sort(Comparator
+                .comparingInt((CardText t) -> t.getCard().getCategory().getId().equals(categoryId) ? 0 : 1)
+                .thenComparingInt(t -> Math.abs(t.getCard().getLevel() - card.getLevel())));
 
-        int wanted = settings.hintImageCount() - 1;
+        int wanted = settings.hintImageCount();
         List<HintOptionDto> options = new ArrayList<>();
-        options.add(new HintOptionDto(cardId, correctImage));
-        Set<String> usedImages = new HashSet<>(Set.of(correctImage));
+        options.add(option(correct, words));
+        Set<String> used = new HashSet<>(Set.of(shown.apply(correct)));
         for (CardText t : others) {
-            if (options.size() > wanted) break;
-            if (usedImages.add(t.getCard().displayImage())) {
-                options.add(new HintOptionDto(t.getCard().getId(), t.getCard().displayImage()));
+            if (options.size() >= wanted) break;
+            if (used.add(shown.apply(t))) {
+                options.add(option(t, words));
             }
         }
         Collections.shuffle(options);
         return options;
     }
 
-    /** Rättar ett svar (klick på bild eller talat ord) och delar ut belöning vid behov. */
+    private static HintOptionDto option(CardText t, boolean word) {
+        return word
+                ? new HintOptionDto(t.getCard().getId(), null, t.getWord())
+                : new HintOptionDto(t.getCard().getId(), t.getCard().displayImage(), null);
+    }
+
+    /** Rättar ett svar (klick på ledtråd, inskrivet eller talat ord) och delar ut belöning vid behov. */
     public AnswerResult answer(AnswerRequest req) {
         CardText card = cardTexts.findByCardIdAndLanguage(req.cardId(), req.language())
                 .orElseThrow(() -> new NotFoundException("Kort " + req.cardId() + " finns inte för språk " + req.language()));
 
         boolean correct;
+        String text = req.typedText() != null ? req.typedText() : req.spokenText();
         if (req.selectedCardId() != null) {
             correct = req.selectedCardId().equals(req.cardId());
-        } else if (req.spokenText() != null) {
-            correct = WordMatcher.matches(req.spokenText(), card.getWord(), settings.speechMaxDistance());
+        } else if (text != null) {
+            int tolerance = settings.speechMaxDistance();
+            correct = PhoneticMatcher.matches(text, card.getWord(), req.language(), tolerance)
+                    || WordMatcher.matches(text, card.getWord(), tolerance);
         } else {
-            throw new IllegalArgumentException("Antingen selectedCardId eller spokenText måste anges");
+            throw new IllegalArgumentException("selectedCardId, typedText eller spokenText måste anges");
         }
 
         if (req.playerId() == null) {
