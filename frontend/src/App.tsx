@@ -8,6 +8,7 @@ import { PlayerSelect } from './components/PlayerSelect'
 import { ProfilePictureDialog } from './components/ProfilePictureDialog'
 import { texts } from './i18n'
 import type { Category, Language, Player, PlayerUpdate } from './types'
+import { alertUpper } from './ui'
 
 const browserLanguage: Language = navigator.language?.toLowerCase().startsWith('sv') ? 'sv' : 'en'
 
@@ -168,7 +169,7 @@ export default function App() {
             await api.deletePlayer(p.id)
             setPlayers((list) => list?.filter((x) => x.id !== p.id) ?? null)
           } catch {
-            window.alert(t.error)
+            alertUpper(t.error)
           }
         }}
         onChangePicture={setPictureFor}

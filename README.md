@@ -47,6 +47,9 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
 
 - **Användare utan inloggning**: välj spelare genom att klicka på foto/figur. Max antal barn (default 5) styrs i DB.
   Foto kan tas med mobilkameran direkt i formuläret.
+- **Versaler**: alla texter i gränssnittet (knappar, fält, rubriker, dialoger) visas med versaler, eftersom barnen
+  lär sig dem först. Det görs med CSS (`text-transform`), så uppläsningen använder vanlig stavning.
+- **Byt namn**: ⚙️ → *Namn* (spara med ✔️ eller Enter).
 - **Byt profilbild**: ⚙️ → *Byt profilbild* i spelet (nytt foto eller en figur), eller 📷 på startsidan i administratörens *Ändra*-läge.
 - **Administratör** (🔑): klicka på administratörens foto och ange lösenord. Inloggad administratör kan
   spela som vanligt, logga ut (🚪 i spelet eller *Logga ut* på startsidan), byta lösenord och i *Ändra*-läget
@@ -54,7 +57,8 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
   kan inte tas bort. Barnen behöver aldrig logga in.
 - **Kategorier**: Djur, Natur, Mat, Frukt, Grönsaker, Hemföremål, Maskiner, Fordon, Leksaker, Familj, Kompisar, Övrigt.
   Under ⚙️ → *Kategorier* väljer spelaren en eller flera kategorier, eller *Alla* (default).
-- **Kortadministration** (inloggad administratör → *🃏 Kort*): filtrera på kategori/nivå, skapa nya kort, ändra ord,
+- **Kortadministration** (inloggad administratör → *🃏 Kort*): korten sorteras på kategori, nivå och ord
+  (på administratörens språk); filtrera på kategori/nivå, skapa nya kort, ändra ord,
   nivå, kategori och emoji, ta bort kort samt **koppla ett foto till ett kort**. Fotot visas i stället för emojin, både
   på kortets baksida och som ledtrådsbild. Passar bra för Familj och Kompisar, t.ex. kortet MAMMA med ett foto på mamma.
 - **Kortläge** väljs med knapparna 🔤 *Text* / 🖼️ *Symbol* ovanför kortet eller under ⚙️ → *Kortläge* (sparas per spelare):

@@ -4,6 +4,7 @@ import type { Texts } from '../i18n'
 import type { AdminCard, Category, Language } from '../types'
 import { CardForm } from './CardForm'
 import { Picture } from './Picture'
+import { confirmUpper } from '../ui'
 
 interface Props {
   t: Texts
@@ -29,7 +30,24 @@ export function AdminCards({ t, language, categories, onBack }: Props) {
 
   const categoryName = useMemo(() => new Map(categories.map((c) => [c.code, c.name])), [categories])
 
-  const visible = (cards ?? []).filter((c) => (!category || c.category === category) && (!level || c.level === level))
+  /**
+   * Sortering: kategori (i kategoriernas ordning), nivå och sedan ordet på administratörens språk
+   * (svensk alfabetisk ordning med Å, Ä, Ö sist). Saknas ordet på språket används det andra språket.
+   */
+  const visible = useMemo(() => {
+    const categoryOrder = new Map(categories.map((c, i) => [c.code, i]))
+    const collator = new Intl.Collator(language === 'sv' ? 'sv-SE' : 'en-GB', { sensitivity: 'base', numeric: true })
+    const word = (c: AdminCard) => c.words[language] ?? c.words.sv ?? c.words.en ?? ''
+    return (cards ?? [])
+      .filter((c) => (!category || c.category === category) && (!level || c.level === level))
+      .sort(
+        (a, b) =>
+          (categoryOrder.get(a.category) ?? 999) - (categoryOrder.get(b.category) ?? 999) ||
+          a.level - b.level ||
+          collator.compare(word(a), word(b)) ||
+          a.id - b.id,
+      )
+  }, [cards, categories, category, level, language])
 
   const replace = (card: AdminCard) =>
     setCards((list) => {
@@ -38,7 +56,7 @@ export function AdminCards({ t, language, categories, onBack }: Props) {
     })
 
   const remove = async (card: AdminCard) => {
-    if (!window.confirm(t.confirmDeleteCard(card.words[language] ?? card.words.sv ?? ''))) return
+    if (!confirmUpper(t.confirmDeleteCard(card.words[language] ?? card.words.sv ?? ''))) return
     try {
       await api.deleteCard(card.id)
       setCards((list) => list?.filter((c) => c.id !== card.id) ?? null)
@@ -92,8 +110,8 @@ export function AdminCards({ t, language, categories, onBack }: Props) {
           <div key={c.id} className="admin-card">
             <button className="admin-card-main" onClick={() => setEditing(c)} title={t.editCard}>
               <Picture value={c.image} alt={c.words[language]} className="admin-card-picture" />
-              <span className="admin-card-word">{c.words.sv ?? '–'}</span>
-              <span className="admin-card-word en">{c.words.en ?? '–'}</span>
+              <span className="admin-card-word">{c.words[language] ?? '–'}</span>
+              <span className="admin-card-word en">{c.words[language === 'sv' ? 'en' : 'sv'] ?? '–'}</span>
               <span className="admin-card-meta">
                 {categoryName.get(c.category) ?? c.category} · {t.level} {c.level}
                 {c.hasPhoto && ' · 📷'}

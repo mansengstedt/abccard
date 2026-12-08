@@ -3,6 +3,7 @@ import type { Texts } from '../i18n'
 import type { Player } from '../types'
 import { AddPlayerForm } from './AddPlayerForm'
 import { PlayerAvatar } from './PlayerAvatar'
+import { confirmUpper } from '../ui'
 
 interface Props {
   t: Texts
@@ -84,7 +85,7 @@ export function PlayerSelect(props: Props) {
                     className="delete-badge"
                     aria-label={t.deletePlayer}
                     title={t.deletePlayer}
-                    onClick={() => window.confirm(t.confirmDelete(p.name)) && void props.onDelete(p)}
+                    onClick={() => confirmUpper(t.confirmDelete(p.name)) && void props.onDelete(p)}
                   >
                     ✕
                   </button>

@@ -315,3 +315,26 @@ button:disabled { cursor: default; opacity: 0.45; }
 .slider input { flex: 1; accent-color: var(--primary); }
 .voice-tip { font-size: 0.85rem; margin: 0; }
 .reset-rewards { align-self: flex-start; }
+
+/* ---------- versaler i hela gränssnittet ----------
+   Barnen lär sig versaler först, så knappar, fält, rubriker och texter visas med versaler.
+   Lösenord och längre hjälptexter undantas för läsbarhetens skull. */
+#root, .overlay { text-transform: uppercase; }
+/* Webbläsarens standardstil sätter text-transform: none på knappar och fält. */
+button, input, select, textarea, option { text-transform: inherit; }
+input::placeholder { text-transform: uppercase; }
+input[type='password'], .voice-tip { text-transform: none; }
+.answer-input::placeholder { text-transform: uppercase; letter-spacing: 0; font-size: 0.95rem; }
+
+/* ---------- större knappar ovanför kortet ---------- */
+.mode-switch { gap: 0.6rem; }
+.mode-switch button { min-width: 92px; height: 66px; font-size: 2.2rem; border-width: 3px; }
+.mode-switch .abc-icon { font-size: 1.9rem; }
+.next-btn.icon-only { width: 92px; height: 66px; font-size: 2.2rem; }
+
+/* ---------- byt namn ---------- */
+.name-row { display: flex; gap: 0.5rem; }
+.name-row input {
+  flex: 1; min-width: 0; font: inherit; font-size: 1.2rem; font-weight: 800; padding: 0.55rem 0.9rem;
+  border-radius: 14px; border: 2px solid #eadfb6; text-transform: uppercase;
+}

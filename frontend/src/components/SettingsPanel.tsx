@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { Texts } from '../i18n'
 import { AbcIcon } from './AbcIcon'
 import { VoicePicker } from './VoicePicker'
 import type { CardMode, Category, InputMode, Language, Player, PlayerUpdate } from '../types'
+import { confirmUpper } from '../ui'
 
 const REWARD_OPTIONS = [0, 1, 3, 5, 10]
 
@@ -30,11 +31,49 @@ export function toggleCategory(selected: string[], code: string, all: Category[]
   return all.map((c) => c.code).filter((c) => next.includes(c))
 }
 
+/** Byt användarnamn. Sparas med ✔️, Enter eller när fältet lämnas. */
+function NameField({ t, name, onSave }: { t: Texts; name: string; onSave: (name: string) => void }) {
+  const [value, setValue] = useState(name)
+  useEffect(() => setValue(name), [name])
+  const trimmed = value.trim()
+  const changed = trimmed.length > 0 && trimmed !== name
+  const save = () => {
+    if (changed) onSave(trimmed)
+    else setValue(name)
+  }
+  return (
+    <form
+      className="setting"
+      onSubmit={(e) => {
+        e.preventDefault()
+        save()
+      }}
+    >
+      <label htmlFor="player-name">{t.name}</label>
+      <div className="name-row">
+        <input
+          id="player-name"
+          value={value}
+          maxLength={50}
+          autoComplete="off"
+          onChange={(e) => setValue(e.target.value)}
+          onBlur={save}
+        />
+        <button type="submit" className="btn primary small" disabled={!changed} aria-label={t.save} title={t.save}>
+          ✔️
+        </button>
+      </div>
+    </form>
+  )
+}
+
 export function SettingsPanel({ t, player, categories, onChange, onChangePicture, rewardCount, onResetRewards, onClose }: Props) {
   return (
     <div className="overlay" onClick={onClose}>
       <div className="panel settings" onClick={(e) => e.stopPropagation()}>
         <h2>{t.settings}</h2>
+
+        <NameField t={t} name={player.name} onSave={(name) => onChange({ name })} />
 
         <button className="btn secondary" onClick={onChangePicture}>
           📷 {t.changePicture}
@@ -147,7 +186,7 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
         {(rewardCount > 0 || player.correctSinceReward > 0) && (
           <button
             className="btn secondary small reset-rewards"
-            onClick={() => window.confirm(t.confirmResetRewards(player.name, rewardCount)) && onResetRewards()}
+            onClick={() => confirmUpper(t.confirmResetRewards(player.name, rewardCount)) && onResetRewards()}
           >
             🗑️ {t.resetRewards} ({rewardCount})
           </button>
