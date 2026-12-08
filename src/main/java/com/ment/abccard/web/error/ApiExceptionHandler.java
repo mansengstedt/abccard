@@ -1,4 +1,4 @@
-package com.ment.abccard.web;
+package com.ment.abccard.web.error;
 
 import com.ment.abccard.service.ConflictException;
 import com.ment.abccard.service.NotFoundException;

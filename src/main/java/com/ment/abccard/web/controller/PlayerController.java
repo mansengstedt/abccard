@@ -1,4 +1,4 @@
-package com.ment.abccard.web;
+package com.ment.abccard.web.controller;
 
 import com.ment.abccard.domain.Player;
 import com.ment.abccard.service.NotFoundException;

@@ -1,4 +1,4 @@
-package com.ment.abccard.web;
+package com.ment.abccard.web.config;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
