@@ -32,8 +32,8 @@ public class AccessGuard {
         }
     }
 
-    public boolean isAdmin() {
-        return currentAdminId().isPresent();
+    public boolean isNotAdmin() {
+        return currentAdminId().isEmpty();
     }
 
     /**
@@ -41,13 +41,13 @@ public class AccessGuard {
      * får bara användas av en inloggad administratör.
      */
     public void requireCanActAs(Player player) {
-        if (player.isAdmin() && !isAdmin()) {
+        if (player.isAdmin() && isNotAdmin()) {
             throw new AccessDeniedException("Administratören måste vara inloggad");
         }
     }
 
     public void requireAdmin() {
-        if (!isAdmin()) {
+        if (isNotAdmin()) {
             throw new AccessDeniedException("Kräver inloggad administratör");
         }
     }

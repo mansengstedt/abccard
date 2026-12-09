@@ -3,8 +3,8 @@ package com.ment.abccard.security;
 import com.ment.abccard.domain.Player;
 import com.ment.abccard.domain.Role;
 import com.ment.abccard.repository.PlayerRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -21,9 +21,8 @@ import java.util.Base64;
  * ett slumpat lösenord som skrivs i loggen en gång.
  */
 @Component
+@Slf4j
 public class AdminBootstrap implements ApplicationRunner {
-
-    private static final Logger log = LoggerFactory.getLogger(AdminBootstrap.class);
 
     private final PlayerRepository players;
     private final PasswordEncoder passwordEncoder;
@@ -41,7 +40,7 @@ public class AdminBootstrap implements ApplicationRunner {
 
     @Override
     @Transactional
-    public void run(ApplicationArguments args) {
+    public void run(@NonNull ApplicationArguments args) {
         if (players.existsByRole(Role.ADMIN)) {
             return;
         }

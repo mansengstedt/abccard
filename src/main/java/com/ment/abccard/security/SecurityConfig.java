@@ -29,7 +29,7 @@ import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http) {
         http
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
@@ -63,9 +63,9 @@ public class SecurityConfig {
     @Bean
     UserDetailsService userDetailsService(PlayerRepository players) {
         return username -> {
-            Long id;
+            long id;
             try {
-                id = Long.valueOf(username);
+                id = Long.parseLong(username);
             } catch (NumberFormatException e) {
                 throw new UsernameNotFoundException(username);
             }

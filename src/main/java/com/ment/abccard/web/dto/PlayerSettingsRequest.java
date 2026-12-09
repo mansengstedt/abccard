@@ -19,7 +19,7 @@ public record PlayerSettingsRequest(
         Boolean soundEnabled,
         InputMode inputMode,
         @Min(0) @Max(50) Integer rewardEvery,
-        /** Kategorikoder att visa. Tom lista = alla kategorier. null = oförändrat. */
+        // Kategorikoder att visa. Tom lista = alla kategorier. null = oförändrat.
         List<String> categories,
         CardMode cardMode,
         CardOrder cardOrder) {

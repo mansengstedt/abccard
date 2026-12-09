@@ -21,10 +21,10 @@ public record PlayerDto(
         int rewardEvery,
         int correctSinceReward,
         boolean admin,
-        /** Valda kategorikoder. Tom lista = alla. */
+        // Valda kategorikoder. Tom lista = alla.
         List<String> categories,
         CardMode cardMode,
-        /** Slumpad eller sorterad (bokstavsordning) visning av korten. */
+        // Slumpad eller sorterad (bokstavsordning) visning av korten.
         CardOrder cardOrder) {
 
     public static PlayerDto from(Player p) {

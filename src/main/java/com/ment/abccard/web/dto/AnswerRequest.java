@@ -15,6 +15,6 @@ public record AnswerRequest(
         Long selectedCardId,
         String spokenText,
         String typedText,
-        /** Kortet är redan besvarat rätt (man har gått tillbaka); rätt svar ger då varken stjärna eller present. */
+        //Kortet är redan besvarat rätt (man har gått tillbaka); rätt svar ger då varken stjärna eller present.
         Boolean repeat) {
 }
