@@ -49,6 +49,10 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
   const [typed, setTyped] = useState('')
   /** Uppspelning (▶): korten visas och vänds automatiskt, utan svar, stjärnor eller presenter. */
   const [playing, setPlaying] = useState(false)
+  /** Uppspelningens fas: framsidan visas (front) eller det vända kortet (back). Styr nedräkningslisten. */
+  const [phase, setPhase] = useState<'front' | 'back'>('front')
+  /** Räknas upp för varje nytt kort, så att "dela ut"-animationen spelas även om samma kort kommer igen. */
+  const [dealCount, setDealCount] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const mode: CardMode = player.cardMode ?? 'TEXT'
   const order = player.cardOrder ?? 'RANDOM'
@@ -97,6 +101,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
     stopSpeaking()
     posRef.current = pos
     setCard(historyRef.current[pos])
+    setDealCount((n) => n + 1)
     setError(null)
     setCanGoBack(pos > 0)
     resetCardState()
@@ -120,6 +125,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
       posRef.current = history.length - 1
       setCanGoBack(history.length > 1)
       setCard(next)
+      setDealCount((n) => n + 1)
       setError(null)
     } catch (e) {
       setCard(null)
@@ -141,7 +147,9 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
     if (!playing || !card) return
     setFlipped(false)
     setHints(null)
+    setPhase('front')
     const flip = window.setTimeout(() => {
+      setPhase('back')
       setFlipped(true)
       say(card.word.toLowerCase())
     }, playFrontMs)
@@ -357,9 +365,31 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
         </div>
 
         {/* Rutan fyller utrymmet mellan knapparna; kortet anpassar sig till rutans bredd och höjd. */}
-        <div className="card-slot">
+        <div className={`card-slot ${playing ? 'playing' : ''}`}>
           {card ? (
-            <WordCard card={card} mode={mode} flipped={flipped} shake={shake} celebrate={solved} />
+            /*
+             * Kortet ligger alltid på en kortlek. Varje nytt kort "delas ut" från leken. Under uppspelning (▶)
+             * räknar en list under kortet ner tills kortet vänds (blå) och tills nästa kort (gul).
+             */
+            <div className="play-stack">
+              <div className="deck" aria-hidden>
+                <span />
+                <span />
+                <span />
+              </div>
+              <div key={dealCount} className="deal">
+                <WordCard card={card} mode={mode} flipped={flipped} shake={shake} celebrate={solved} />
+              </div>
+              {playing && (
+                <div className="play-timer" aria-hidden>
+                  <span
+                    key={`${dealCount}-${phase}`}
+                    className={`play-timer-bar ${phase}`}
+                    style={{ animationDuration: `${phase === 'front' ? playFrontMs : playBackMs}ms` }}
+                  />
+                </div>
+              )}
+            </div>
           ) : (
             <div className="card-placeholder">{error ?? t.loading}</div>
           )}
@@ -374,6 +404,9 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
               disabled={solved}
               onClick={() => {
                 setPlaying(false)
+                // Som vid uppspelning: säg ordet när kortet vänds till baksidan (om ljudet är på).
+                if (!flipped && card) say(card.word.toLowerCase())
+                else stopSpeaking()
                 setFlipped(!flipped)
               }}
             >
@@ -391,28 +424,16 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
             >
               💡
             </button>
-            {/* Spela upp / stoppa med samma symboler som en filmspelare (textvariant, inte emoji). */}
-            <div className="play-controls" role="group" aria-label={t.autoplay}>
-              <button
-                className={`round-btn play-btn ${playing ? 'playing' : ''}`}
-                aria-label={t.play}
-                title={t.play}
-                aria-pressed={playing}
-                disabled={playing}
-                onClick={startPlaying}
-              >
-                <span aria-hidden>{'\u25B6\uFE0E'}</span>
-              </button>
-              <button
-                className="round-btn stop-btn"
-                aria-label={t.stop}
-                title={t.stop}
-                disabled={!playing}
-                onClick={stopPlaying}
-              >
-                <span aria-hidden>{'\u25A0\uFE0E'}</span>
-              </button>
-            </div>
+            {/* En knapp som växlar mellan ▶ (spela upp) och ■ (stoppa), som i en filmspelare (textvariant, inte emoji). */}
+            <button
+              className={`round-btn play-btn ${playing ? 'playing' : ''}`}
+              aria-label={playing ? t.stop : t.play}
+              title={playing ? t.stop : t.play}
+              aria-pressed={playing}
+              onClick={playing ? stopPlaying : startPlaying}
+            >
+              <span aria-hidden>{playing ? '\u25A0\uFE0E' : '\u25B6\uFE0E'}</span>
+            </button>
           </div>
         )}
 

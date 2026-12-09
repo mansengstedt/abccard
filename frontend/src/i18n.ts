@@ -50,7 +50,8 @@ const sv = {
   keep: 'Behåll den!',
   correctPhrases: ['Bravo, det var rätt!', 'Snyggt jobbat!', 'Jättebra, det var rätt!', 'Toppen!'],
   wrongPhrases: ['Prova med ett annat ord.', 'Nästan! Prova en gång till.', 'Prova en annan bild.'],
-  rewardPhrase: (name: string) => `Wow! Du fick en present: ${name}!`,
+  // Presentens namn sägs inte; den syns i bild. Parametern finns kvar för samma signatur på båda språken.
+  rewardPhrase: (_name: string) => 'Du fick en present, hurra!',
   admin: 'Administratör',
   password: 'Lösenord',
   login: 'Logga in',
@@ -165,7 +166,7 @@ const en: Texts = {
   keep: 'Keep it!',
   correctPhrases: ['Bravo, that was right!', 'Well done!', 'Great job, that was right!', 'Awesome!'],
   wrongPhrases: ['Try another word.', 'Almost! Try again.', 'Try another picture.'],
-  rewardPhrase: (name: string) => `Wow! You got a present: ${name}!`,
+  rewardPhrase: (_name: string) => 'You got a present, hooray!',
   admin: 'Administrator',
   password: 'Password',
   login: 'Log in',

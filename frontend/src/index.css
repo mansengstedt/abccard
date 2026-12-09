@@ -781,26 +781,20 @@ input, select, textarea { font-size: max(16px, 1em); } /* iOS zoomar in fält me
   border-radius: 999px; padding: 0.2rem 0.8rem;
 }
 
-/* ---------- spela upp / stoppa (som en filmspelare) ---------- */
+/* ---------- spela upp / stoppa: en knapp som växlar ▶ ↔ ■ (som en filmspelare) ---------- */
 .card-actions { align-items: center; flex-wrap: nowrap; justify-content: center; }
-.play-controls {
-  display: flex; gap: 0.5rem; padding-left: 1.2rem; margin-left: -0.6rem;
-  border-left: 3px solid #eadfb6;
-}
-.play-btn, .stop-btn { font-family: system-ui, sans-serif; font-weight: 900; line-height: 1; }
-.play-btn { background: var(--c1); color: white; }
+.play-btn { font-family: system-ui, sans-serif; font-weight: 900; line-height: 1; background: var(--c1); color: white; }
 .play-btn span { display: inline-block; transform: translateX(0.08em); } /* triangeln ser centrerad ut */
-.stop-btn { background: #3a3a3a; color: white; }
-.play-btn:disabled, .stop-btn:disabled { opacity: 0.35; }
-.play-btn.playing { opacity: 1; animation: play-pulse 1.6s ease-in-out infinite; }
+/* Under uppspelning: mörk stoppknapp med en svag puls som visar att något pågår. */
+.play-btn.playing { background: #3a3a3a; animation: play-pulse 1.6s ease-in-out infinite; }
+.play-btn.playing span { transform: none; }
 @keyframes play-pulse { 0%, 100% { box-shadow: var(--shadow), 0 0 0 0 rgba(0, 0, 0, 0); }
   50% { box-shadow: var(--shadow), 0 0 0 8px rgba(80, 140, 255, 0.35); } }
 @media (prefers-reduced-motion: reduce) { .play-btn.playing { animation: none; } }
-/* Telefon stående: fyra runda knappar på en rad, storleken följer skärmbredden. */
+/* Telefon stående: tre runda knappar på en rad, storleken följer skärmbredden. */
 @media (max-width: 480px) and (orientation: portrait) {
-  .card-actions { gap: 0.9rem; }
-  .play-controls { gap: 0.6rem; padding-left: 0.9rem; margin-left: 0; }
-  .card-actions .round-btn { width: min(68px, 17vw); height: min(68px, 17vw); font-size: min(2.1rem, 8.5vw); }
+  .card-actions { gap: 1.2rem; }
+  .card-actions .round-btn { width: min(68px, 18vw); height: min(68px, 18vw); font-size: min(2.1rem, 9vw); }
 }
 
 /* ---------- uppspelningstider i inställningarna: − 3 s + ---------- */
@@ -816,3 +810,53 @@ input, select, textarea { font-size: max(16px, 1em); } /* iOS zoomar in fält me
 }
 .seconds-stepper button:disabled { opacity: 0.35; }
 .seconds-value { min-width: 3.2rem; text-align: center; font-size: 1.2rem; font-weight: 900; text-transform: none; }
+
+/* =====================================================================
+   UPPSPELNING: kortlek bakom kortet, utdelning av nya kort och nedräkning
+   ===================================================================== */
+/* Leken ritas nedåt-höger om kortet; kortet görs lite mindre så att leken får plats i rutan. */
+.card-slot .play-stack {
+  position: relative; aspect-ratio: 4 / 3;
+  width: min(100cqw - 28px, (100cqh - 34px) * 4 / 3, var(--card-max));
+  animation: deck-in 0.35s ease-out;
+}
+.card-slot .play-stack .card-scene { width: 100%; position: relative; z-index: 1; }
+.deal { position: relative; z-index: 1; animation: deal-in 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15); }
+
+/* Korten i leken: baksidor med prickmönster, förskjutna och lite snett lagda */
+.deck span {
+  position: absolute; inset: 0; border-radius: var(--radius); box-shadow: var(--shadow);
+  border: 5px solid #fff0b8;
+  background:
+    radial-gradient(circle at 25% 30%, rgba(255, 255, 255, 0.55) 0 8%, transparent 9%),
+    radial-gradient(circle at 70% 65%, rgba(255, 255, 255, 0.45) 0 10%, transparent 11%),
+    linear-gradient(135deg, var(--c1), #8f6cff);
+}
+.deck span:nth-child(1) { transform: translate(18px, 20px) rotate(4deg); opacity: 0.75; }
+.deck span:nth-child(2) { transform: translate(12px, 13px) rotate(2.5deg); opacity: 0.85; }
+.deck span:nth-child(3) { transform: translate(6px, 6px) rotate(1deg); }
+
+/* Nytt kort: glider upp från leken till sin plats */
+@keyframes deal-in {
+  from { transform: translate(14px, 18px) rotate(3deg) scale(0.94); opacity: 0.4; }
+  to { transform: none; opacity: 1; }
+}
+/* Leken tonar fram när spelsidan visas */
+@keyframes deck-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+
+/* Nedräkning under kortet: blå tills kortet vänds, gul tills nästa kort */
+.play-timer {
+  position: absolute; left: 6%; right: 6%; bottom: -26px; height: 10px; z-index: 2;
+  background: rgba(0, 0, 0, 0.08); border-radius: 999px; overflow: hidden;
+}
+.play-timer-bar {
+  display: block; height: 100%; border-radius: inherit; transform-origin: left center;
+  animation-name: play-countdown; animation-timing-function: linear; animation-fill-mode: forwards;
+}
+.play-timer-bar.front { background: var(--c1); }
+.play-timer-bar.back { background: var(--sun); }
+@keyframes play-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .deal, .card-slot .play-stack { animation: none; }
+}
