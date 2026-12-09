@@ -8,6 +8,9 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173,
+    // Vite svarar bara på kända värdnamn (skydd mot DNS rebinding). Tillåt ngroks domäner så att spelet
+    // kan nås via en ngrok-tunnel (se README, "Spela via ngrok"). En inledande punkt matchar alla subdomäner.
+    allowedHosts: ['.ngrok-free.dev', '.ngrok-free.app', '.ngrok.dev', '.ngrok.app'],
     proxy: {
       // changeOrigin: false behåller Host-headern (t.ex. 192.168.1.20:5173 när man spelar från mobilen).
       // Med Vites standard för en sträng (changeOrigin: true) ser backend Host=localhost:8199 men

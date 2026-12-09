@@ -27,7 +27,8 @@ npm run dev          # http://localhost:5173  (proxar /api till :8199)
 ```
 
 `vite` lyssnar på alla nätverksgränssnitt (`host: true`), så spelet kan testas på mobilen via
-`http://<datorns-ip>:5173`. Obs: taligenkänning i webbläsare kräver https (eller localhost).
+`http://<datorns-ip>:5173`. Obs: taligenkänning i webbläsare kräver https (eller localhost) – använd
+ngrok för det, se [Spela via ngrok](#spela-via-ngrok).
 
 Swagger UI: http://localhost:8199/swagger-ui.html
 
@@ -108,7 +109,72 @@ Layouten anpassar sig efter skärmens bredd, höjd och orientering:
   Fel svar ger en kort vibration på Android.
 - **Installera på hemskärmen** (helskärm, egen ikon): Safari → Dela → *Lägg till på hemskärmen*, eller Chrome på
   Android → *Installera app*. Se `frontend/public/manifest.webmanifest` och ikonerna i `frontend/public/`.
-  Testa på telefonen via `http://<datorns-ip>:5173` (samma nätverk).
+  Testa på telefonen via `http://<datorns-ip>:5173` (samma nätverk), eller via ngrok utanför hemmanätet.
+
+## Spela via ngrok
+
+Med [ngrok](https://ngrok.com) kan spelet nås från internet, t.ex. från en mobil som inte är på samma
+nätverk. ngrok ger dessutom **https**, vilket webbläsare kräver för mikrofonen (taligenkänning) och för
+att installera appen på hemskärmen.
+
+Det räcker med **en** tunnel, till frontenden: Vite proxar `/api` vidare till backend (8199), och
+databasen nås bara av backend. Gratisplanen räcker därför.
+
+```bash
+# 1. Databas och backend (som vanligt) – varje steg i en egen terminal
+docker compose up -d
+ABCCARD_ADMIN_PASSWORD='ett-starkt-lösenord' ./mvnw spring-boot:run -Dspring-boot.run.profiles=postgresql
+
+# 2. Frontend
+cd frontend && npm run dev
+
+# 3. Tunnel till frontenden – kör från projektroten, där ngrok-policy.yml ligger
+ngrok http 5173 --url https://<din-domän>.ngrok-free.dev --traffic-policy-file ngrok-policy.yml
+```
+
+Engångsinställning innan första tunneln:
+
+1. Skapa ett konto på ngrok.com och installera ngrok (t.ex. `brew install ngrok`).
+2. Logga in agenten med din token (dashboard → *Your Authtoken*):
+   ```bash
+   ngrok config add-authtoken <din-token>
+   ```
+3. Hämta din fasta dev-domän (dashboard → *Domains*) och använd den i `--url`. Då får spelet samma adress
+   varje gång. Utan `--url` får tunneln en adress som ngrok väljer.
+4. Skapa `ngrok-policy.yml` i projektroten med ett lösenord framför hela appen (filen ignoreras av git):
+   ```yaml
+   on_http_request:
+     - actions:
+         - type: basic-auth
+           config:
+             realm: "ABC-kort"
+             credentials:
+               - "familj:byt-till-ett-eget-losenord"
+   ```
+   - `familj` är bara användarnamnet till låset, inte en spelare i appen. Välj namn och lösenord fritt.
+   - Lösenordet ska vara 8–128 tecken. Använd bara a–z, A–Z, siffror, `-` och `_`; å/ä/ö kan kodas olika av
+     olika webbläsare och då inte godkännas. `realm` (rubriken i inloggningsrutan) måste vara ASCII.
+   - Fler rader under `credentials` ger fler inloggningar (högst 10), t.ex. en egen för mor- och farföräldrar.
+
+ngrok skriver ut `Forwarding https://<din-domän>.ngrok-free.dev -> http://localhost:5173`. Öppna adressen,
+skriv användarnamn och lösenord från `ngrok-policy.yml` i webbläsarens inloggningsruta och välj sedan spelare
+som vanligt. Stäng tunneln med Ctrl+C.
+
+Det som gör att det fungerar:
+
+| Var | Inställning | Varför |
+|-----|-------------|--------|
+| `frontend/vite.config.ts` | `server.allowedHosts` med ngroks domäner | Vite svarar annars *Blocked request. This host is not allowed.* |
+| `frontend/vite.config.ts` | proxy med `changeOrigin: false` | backend ser ngrok-domänen i `Host`, inte `localhost:8199` |
+| `application.yaml` | `server.forward-headers-strategy: native` | backend läser `X-Forwarded-Proto: https` från ngrok och ser samma origin som webbläsaren; annars nekas POST/PUT/DELETE med 403 (CORS) |
+
+Bra att veta:
+
+- **Varningssida**: på gratisplanen visar ngrok en varningssida första gången en webbläsare öppnar adressen.
+  Tryck *Visit Site*; därefter fungerar appen som vanligt i den webbläsaren.
+- **Allt är publikt** för den som har adressen och lösenordet: spelet, barnens namn och foton. Använd även ett
+  starkt administratörslösenord och stäng tunneln när ni inte spelar.
+- Utvecklingsservern (Vite) är inte gjord för produktion, men fungerar bra för att spela hemma via ngrok.
 
 ## Konfiguration i databasen (`game_setting`)
 

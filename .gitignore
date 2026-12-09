@@ -32,3 +32,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# ngrok Traffic Policy med lösenord (se README, "Spela via ngrok")
+ngrok-policy.yml

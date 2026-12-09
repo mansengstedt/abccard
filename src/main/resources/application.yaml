@@ -1,5 +1,10 @@
 server:
   port: ${SERVER_PORT:8199}
+  # Bakom ngrok (https) → Vite-proxy (http) → backend: lita på X-Forwarded-Proto/-Host/-For från
+  # proxyer på den egna datorn (Tomcats RemoteIpValve; bara localhost räknas som betrodd proxy).
+  # Då ser backend anropet som https://<ngrok-domän>, samma origin som webbläsaren, och CORS nekar
+  # inte POST/PUT/DELETE. Utan sådana headers (localhost, mobil på samma nätverk) ändras ingenting.
+  forward-headers-strategy: native
   tomcat:
     # Läs in (och avvisa) för stora uppladdningar i stället för att bryta anslutningen,
     # så att klienten får 413 med felmeddelande.
