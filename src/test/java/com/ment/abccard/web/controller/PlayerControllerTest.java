@@ -113,6 +113,15 @@ class PlayerControllerTest {
     }
 
     @Test
+    void updateWithTooLongPlaySecondsIsBadRequest() throws Exception {
+        mvc.perform(put("/api/players/1").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"playFrontSeconds\":31}"))
+                .andExpect(status().isBadRequest());
+        verify(service, never()).update(any(), any());
+    }
+
+    @Test
     void updateWithInvalidLevelIsBadRequest() throws Exception {
         mvc.perform(put("/api/players/1").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)

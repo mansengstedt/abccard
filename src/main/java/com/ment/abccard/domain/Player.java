@@ -65,6 +65,14 @@ public class Player {
     @Column(name = "card_order", nullable = false, length = 10)
     private CardOrder cardOrder = CardOrder.RANDOM;
 
+    /** Uppspelning: sekunder som kortet visas innan det vänds. */
+    @Column(name = "play_front_seconds", nullable = false)
+    private int playFrontSeconds = 3;
+
+    /** Uppspelning: sekunder som det vända kortet visas innan nästa kort. */
+    @Column(name = "play_back_seconds", nullable = false)
+    private int playBackSeconds = 2;
+
     /** Lösenordshash (bara för administratörer). */
     @Column(name = "password_hash")
     private String passwordHash;

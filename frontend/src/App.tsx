@@ -140,7 +140,9 @@ export default function App() {
             setAdmin(a)
             setLoginFor(null)
             replacePlayer(a)
-            setCurrent(a)
+            // Efter inloggning: stanna på startsidan, där administratörens val (kort, ta bort spelare,
+            // byt lösenord, logga ut) visas. Administratören spelar genom att trycka på 🔑-knappen igen.
+            setCurrent(null)
           }}
         />
       )}

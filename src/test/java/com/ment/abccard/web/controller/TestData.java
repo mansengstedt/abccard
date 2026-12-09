@@ -17,12 +17,12 @@ final class TestData {
 
     static PlayerDto player(long id, String name) {
         return new PlayerDto(id, name, "🦊", false, "sv", 1, true, InputMode.CLICK, 3, 0, false, List.of(),
-                CardMode.TEXT, CardOrder.RANDOM);
+                CardMode.TEXT, CardOrder.RANDOM, 3, 2);
     }
 
     static PlayerDto admin(long id) {
         return new PlayerDto(id, "Admin", "🔑", false, "sv", 1, true, InputMode.CLICK, 3, 0, true, List.of(),
-                CardMode.TEXT, CardOrder.RANDOM);
+                CardMode.TEXT, CardOrder.RANDOM, 3, 2);
     }
 
     static CardAdminDto card(long id, String sv, String en) {

@@ -141,6 +141,27 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
           </div>
         </div>
 
+        {/* Uppspelning (▶): hur länge kortet och det vända kortet visas */}
+        <div className="setting">
+          <span>{t.playTimes}</span>
+          <div className="play-times">
+            <SecondsStepper
+              label={t.playFront}
+              icon="🃏"
+              value={player.playFrontSeconds ?? 3}
+              t={t}
+              onChange={(v) => onChange({ playFrontSeconds: v })}
+            />
+            <SecondsStepper
+              label={t.playBack}
+              icon="🔄"
+              value={player.playBackSeconds ?? 2}
+              t={t}
+              onChange={(v) => onChange({ playBackSeconds: v })}
+            />
+          </div>
+        </div>
+
         {/* Nivåsiffror och trappan på samma rad */}
         <div className="setting inline">
           <span>{t.level}</span>
@@ -257,6 +278,33 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
           </button>
         </div>
       </div>
+    </div>
+  )
+}
+
+const MIN_SECONDS = 1
+const MAX_SECONDS = 30
+
+/** − 3 s + : antal sekunder (1–30) med stora knappar som fungerar bra på mobil. */
+function SecondsStepper({ label, icon, value, t, onChange }: {
+  label: string
+  icon: string
+  value: number
+  t: Texts
+  onChange: (value: number) => void
+}) {
+  return (
+    <div className="seconds-stepper" role="group" aria-label={label} title={label}>
+      <span className="seconds-label" aria-hidden>{icon}</span>
+      <button aria-label={`${label}: ${t.fewerSeconds}`} disabled={value <= MIN_SECONDS} onClick={() => onChange(value - 1)}>
+        −
+      </button>
+      <span className="seconds-value" aria-live="polite">
+        {value} s
+      </span>
+      <button aria-label={`${label}: ${t.moreSeconds}`} disabled={value >= MAX_SECONDS} onClick={() => onChange(value + 1)}>
+        +
+      </button>
     </div>
   )
 }

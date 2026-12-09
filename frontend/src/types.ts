@@ -26,10 +26,13 @@ export interface Player {
   categories: string[]
   cardMode: CardMode
   cardOrder: CardOrder
+  /** Uppspelning: sekunder för framsidan respektive det vända kortet (1–30). */
+  playFrontSeconds: number
+  playBackSeconds: number
 }
 
 export type PlayerUpdate = Partial<
-  Pick<Player, 'name' | 'avatar' | 'language' | 'level' | 'soundEnabled' | 'inputMode' | 'rewardEvery' | 'categories' | 'cardMode' | 'cardOrder'>
+  Pick<Player, 'name' | 'avatar' | 'language' | 'level' | 'soundEnabled' | 'inputMode' | 'rewardEvery' | 'categories' | 'cardMode' | 'cardOrder' | 'playFrontSeconds' | 'playBackSeconds'>
 >
 
 export interface Card {

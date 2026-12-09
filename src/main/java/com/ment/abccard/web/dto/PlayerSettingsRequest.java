@@ -22,5 +22,7 @@ public record PlayerSettingsRequest(
         // Kategorikoder att visa. Tom lista = alla kategorier. null = oförändrat.
         List<String> categories,
         CardMode cardMode,
-        CardOrder cardOrder) {
+        CardOrder cardOrder,
+        @Min(1) @Max(30) Integer playFrontSeconds,
+        @Min(1) @Max(30) Integer playBackSeconds) {
 }

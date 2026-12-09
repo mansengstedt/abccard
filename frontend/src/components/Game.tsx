@@ -17,6 +17,9 @@ const AUTO_NEXT_MS = 2600
 /** Så många kort bakåt man kan gå. */
 const HISTORY_MAX = 50
 const SHAKE_MS = 600
+/** Uppspelning: standardtider (sekunder) om spelaren saknar egna; ställs in per spelare under ⚙️. */
+const DEFAULT_PLAY_FRONT_S = 3
+const DEFAULT_PLAY_BACK_S = 2
 
 interface Props {
   player: Player
@@ -44,9 +47,13 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
   const [rewards, setRewards] = useState<Reward[]>([])
   const [showSettings, setShowSettings] = useState(false)
   const [typed, setTyped] = useState('')
+  /** Uppspelning (▶): korten visas och vänds automatiskt, utan svar, stjärnor eller presenter. */
+  const [playing, setPlaying] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const mode: CardMode = player.cardMode ?? 'TEXT'
   const order = player.cardOrder ?? 'RANDOM'
+  const playFrontMs = (player.playFrontSeconds ?? DEFAULT_PLAY_FRONT_S) * 1000
+  const playBackMs = (player.playBackSeconds ?? DEFAULT_PLAY_BACK_S) * 1000
 
   const timer = useRef<number | undefined>(undefined)
   const cardRef = useRef<Card | null>(null)
@@ -124,7 +131,41 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
   }, [player.language, player.level, categoryKey, order, t])
 
   const goBack = () => {
+    setPlaying(false)
     if (posRef.current > 0) showFromHistory(posRef.current - 1)
+  }
+
+  // Uppspelning: visa kortet (i valt läge) i playFrontMs, vänd och säg ordet, visa baksidan i playBackMs
+  // och gå sedan vidare till nästa kort bland spelarens valda kategorier. Startar om för varje nytt kort.
+  useEffect(() => {
+    if (!playing || !card) return
+    setFlipped(false)
+    setHints(null)
+    const flip = window.setTimeout(() => {
+      setFlipped(true)
+      say(card.word.toLowerCase())
+    }, playFrontMs)
+    const next = window.setTimeout(() => void loadNext(), playFrontMs + playBackMs)
+    return () => {
+      window.clearTimeout(flip)
+      window.clearTimeout(next)
+    }
+  }, [playing, card, mode, loadNext, say, playFrontMs, playBackMs])
+
+  // Inga kort att visa (t.ex. tomt urval): stoppa uppspelningen.
+  useEffect(() => {
+    if (error && !card) setPlaying(false)
+  }, [error, card])
+
+  const startPlaying = () => {
+    clearTimer()
+    stopSpeaking()
+    setPlaying(true)
+  }
+
+  const stopPlaying = () => {
+    setPlaying(false)
+    stopSpeaking()
   }
 
   // Byte av kortläge: samma kort, men börja om med framsidan och utan ledtråd.
@@ -259,7 +300,10 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
           >
             {player.soundEnabled ? '🔊' : '🔇'}
           </button>
-          <button className="icon-btn" aria-label={t.settings} onClick={() => setShowSettings(true)}>
+          <button className="icon-btn" aria-label={t.settings} onClick={() => {
+              setPlaying(false)
+              setShowSettings(true)
+            }}>
             ⚙️
           </button>
           {onLogout && (
@@ -328,7 +372,10 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
               aria-label={flipped ? t.showFront : t.showBack}
               title={flipped ? t.showFront : t.showBack}
               disabled={solved}
-              onClick={() => setFlipped(!flipped)}
+              onClick={() => {
+                setPlaying(false)
+                setFlipped(!flipped)
+              }}
             >
               🔄
             </button>
@@ -337,10 +384,35 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
               aria-label={t.hint}
               title={t.hint}
               disabled={!!hints || solved}
-              onClick={() => void showHint()}
+              onClick={() => {
+                setPlaying(false)
+                void showHint()
+              }}
             >
               💡
             </button>
+            {/* Spela upp / stoppa med samma symboler som en filmspelare (textvariant, inte emoji). */}
+            <div className="play-controls" role="group" aria-label={t.autoplay}>
+              <button
+                className={`round-btn play-btn ${playing ? 'playing' : ''}`}
+                aria-label={t.play}
+                title={t.play}
+                aria-pressed={playing}
+                disabled={playing}
+                onClick={startPlaying}
+              >
+                <span aria-hidden>{'\u25B6\uFE0E'}</span>
+              </button>
+              <button
+                className="round-btn stop-btn"
+                aria-label={t.stop}
+                title={t.stop}
+                disabled={!playing}
+                onClick={stopPlaying}
+              >
+                <span aria-hidden>{'\u25A0\uFE0E'}</span>
+              </button>
+            </div>
           </div>
         )}
 
@@ -359,6 +431,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
               spellCheck={false}
               enterKeyHint="done"
               disabled={solved}
+              onFocus={() => setPlaying(false)}
               onChange={(e) => onTyped(e.target)}
             />
             <button type="submit" className="btn primary" disabled={!typed.trim() || busy || solved}>

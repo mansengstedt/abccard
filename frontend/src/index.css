@@ -780,3 +780,39 @@ input, select, textarea { font-size: max(16px, 1em); } /* iOS zoomar in fält me
   font-size: 0.9rem; font-weight: 900; color: white; background: var(--bad);
   border-radius: 999px; padding: 0.2rem 0.8rem;
 }
+
+/* ---------- spela upp / stoppa (som en filmspelare) ---------- */
+.card-actions { align-items: center; flex-wrap: nowrap; justify-content: center; }
+.play-controls {
+  display: flex; gap: 0.5rem; padding-left: 1.2rem; margin-left: -0.6rem;
+  border-left: 3px solid #eadfb6;
+}
+.play-btn, .stop-btn { font-family: system-ui, sans-serif; font-weight: 900; line-height: 1; }
+.play-btn { background: var(--c1); color: white; }
+.play-btn span { display: inline-block; transform: translateX(0.08em); } /* triangeln ser centrerad ut */
+.stop-btn { background: #3a3a3a; color: white; }
+.play-btn:disabled, .stop-btn:disabled { opacity: 0.35; }
+.play-btn.playing { opacity: 1; animation: play-pulse 1.6s ease-in-out infinite; }
+@keyframes play-pulse { 0%, 100% { box-shadow: var(--shadow), 0 0 0 0 rgba(0, 0, 0, 0); }
+  50% { box-shadow: var(--shadow), 0 0 0 8px rgba(80, 140, 255, 0.35); } }
+@media (prefers-reduced-motion: reduce) { .play-btn.playing { animation: none; } }
+/* Telefon stående: fyra runda knappar på en rad, storleken följer skärmbredden. */
+@media (max-width: 480px) and (orientation: portrait) {
+  .card-actions { gap: 0.9rem; }
+  .play-controls { gap: 0.6rem; padding-left: 0.9rem; margin-left: 0; }
+  .card-actions .round-btn { width: min(68px, 17vw); height: min(68px, 17vw); font-size: min(2.1rem, 8.5vw); }
+}
+
+/* ---------- uppspelningstider i inställningarna: − 3 s + ---------- */
+.play-times { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; }
+.seconds-stepper {
+  display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.4rem;
+  background: white; border: 2px solid #eadfb6; border-radius: 999px;
+}
+.seconds-label { font-size: 1.4rem; padding: 0 0.2rem; }
+.seconds-stepper button {
+  width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff3c4;
+  font-size: 1.5rem; font-weight: 900; line-height: 1; color: var(--ink);
+}
+.seconds-stepper button:disabled { opacity: 0.35; }
+.seconds-value { min-width: 3.2rem; text-align: center; font-size: 1.2rem; font-weight: 900; text-transform: none; }

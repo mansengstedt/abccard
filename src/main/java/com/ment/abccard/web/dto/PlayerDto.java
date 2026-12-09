@@ -25,7 +25,10 @@ public record PlayerDto(
         List<String> categories,
         CardMode cardMode,
         // Slumpad eller sorterad (bokstavsordning) visning av korten.
-        CardOrder cardOrder) {
+        CardOrder cardOrder,
+        /** Uppspelning: sekunder för framsidan respektive det vända kortet. */
+        int playFrontSeconds,
+        int playBackSeconds) {
 
     public static PlayerDto from(Player p) {
         return new PlayerDto(p.getId(), p.getName(), p.getAvatar(), p.hasPhoto(), p.getLanguage(), p.getLevel(),
@@ -35,6 +38,8 @@ public record PlayerDto(
                         .map(Category::getCode)
                         .toList(),
                 p.getCardMode(),
-                p.getCardOrder());
+                p.getCardOrder(),
+                p.getPlayFrontSeconds(),
+                p.getPlayBackSeconds());
     }
 }
