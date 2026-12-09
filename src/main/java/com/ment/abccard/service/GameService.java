@@ -2,6 +2,7 @@ package com.ment.abccard.service;
 
 import com.ment.abccard.domain.Card;
 import com.ment.abccard.domain.CardMode;
+import com.ment.abccard.domain.CardOrder;
 import com.ment.abccard.domain.CardText;
 import com.ment.abccard.domain.Player;
 import com.ment.abccard.domain.PlayerReward;
@@ -19,6 +20,7 @@ import com.ment.abccard.web.dto.RewardDto;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -68,6 +70,17 @@ public class GameService {
     @Transactional(readOnly = true)
     public CardDto nextCard(String language, int level, Long excludeCardId, Collection<String> categories,
                             Map<Long, Integer> shownCounts) {
+        return nextCard(language, level, excludeCardId, categories, shownCounts, CardOrder.RANDOM);
+    }
+
+    /**
+     * Som ovan med valbar ordning. SORTED ger kortet som kommer efter {@code excludeCardId} i bokstavsordning
+     * (språkets sorteringsregler, t.ex. Å, Ä, Ö sist på svenska); efter sista kortet börjar det om från början.
+     * Utan {@code excludeCardId}, eller om det kortet inte finns bland kandidaterna, blir det första kortet.
+     */
+    @Transactional(readOnly = true)
+    public CardDto nextCard(String language, int level, Long excludeCardId, Collection<String> categories,
+                            Map<Long, Integer> shownCounts, CardOrder order) {
         List<CardText> candidates = categories == null || categories.isEmpty()
                 ? cardTexts.findByLanguageAndLevel(language, level)
                 : cardTexts.findByLanguageAndLevelAndCategories(language, level,
@@ -76,11 +89,28 @@ public class GameService {
             throw new NotFoundException("Det finns inga kort för språk " + language + " och nivå " + level
                     + (categories == null || categories.isEmpty() ? "" : " i valda kategorier"));
         }
+        if (order == CardOrder.SORTED) {
+            return CardDto.from(nextInOrder(candidates, excludeCardId, language));
+        }
         if (excludeCardId != null && candidates.size() > 1) {
             candidates = candidates.stream().filter(t -> !t.getCard().getId().equals(excludeCardId)).toList();
         }
         return CardDto.from(WeightedPicker.pick(candidates, t -> t.getCard().getId(), shownCounts,
                 ThreadLocalRandom.current()));
+    }
+
+    static CardText nextInOrder(List<CardText> candidates, Long currentCardId, String language) {
+        Collator collator = Collator.getInstance("sv".equals(language) ? Locale.of("sv", "SE") : Locale.UK);
+        collator.setStrength(Collator.SECONDARY);
+        List<CardText> sorted = new ArrayList<>(candidates);
+        sorted.sort(Comparator.comparing(CardText::getWord, collator)
+                .thenComparing(t -> t.getCard().getId()));
+        for (int i = 0; i < sorted.size(); i++) {
+            if (sorted.get(i).getCard().getId().equals(currentCardId)) {
+                return sorted.get((i + 1) % sorted.size());
+            }
+        }
+        return sorted.getFirst();
     }
 
     /**

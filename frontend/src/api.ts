@@ -4,6 +4,7 @@ import type {
   Card,
   CardInput,
   CardMode,
+  CardOrder,
   Category,
   GameSettings,
   HintOption,
@@ -99,7 +100,8 @@ export const api = {
     excludeCardId?: number,
     categories: string[] = [],
     shownCounts: Record<number, number> = {},
-  ) => request<Card>('/game/next', json('POST', { language, level, excludeCardId, categories, shownCounts })),
+    order: CardOrder = 'RANDOM',
+  ) => request<Card>('/game/next', json('POST', { language, level, excludeCardId, categories, shownCounts, order })),
   hint: (cardId: number, language: Language, mode: CardMode) =>
     request<HintOption[]>(`/game/cards/${cardId}/hint?language=${language}&mode=${mode}`),
   answer: (body: {

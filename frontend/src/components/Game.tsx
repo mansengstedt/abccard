@@ -46,6 +46,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
   const [typed, setTyped] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
   const mode: CardMode = player.cardMode ?? 'TEXT'
+  const order = player.cardOrder ?? 'RANDOM'
 
   const timer = useRef<number | undefined>(undefined)
   const cardRef = useRef<Card | null>(null)
@@ -94,7 +95,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
     resetCardState()
   }
 
-  /** Nästa kort: framåt i historiken om man har gått tillbaka, annars ett nytt slumpat kort. */
+  /** Nästa kort: framåt i historiken om man har gått tillbaka, annars ett nytt kort (slumpat eller i bokstavsordning). */
   const loadNext = useCallback(async () => {
     if (posRef.current < historyRef.current.length - 1) {
       showFromHistory(posRef.current + 1)
@@ -105,7 +106,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
     setBusy(true)
     try {
       const selected = categoryKey ? categoryKey.split(',') : []
-      const next = await api.nextCard(player.language, player.level, cardRef.current?.id, selected, shownCounts.current)
+      const next = await api.nextCard(player.language, player.level, cardRef.current?.id, selected, shownCounts.current, order)
       shownCounts.current[next.id] = (shownCounts.current[next.id] ?? 0) + 1
       const history = [...historyRef.current, next].slice(-HISTORY_MAX)
       historyRef.current = history
@@ -120,7 +121,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
       resetCardState()
       setBusy(false)
     }
-  }, [player.language, player.level, categoryKey, t])
+  }, [player.language, player.level, categoryKey, order, t])
 
   const goBack = () => {
     if (posRef.current > 0) showFromHistory(posRef.current - 1)
@@ -136,7 +137,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
     setTyped('')
   }, [mode])
 
-  // Nytt kort när språk, nivå eller kategorier ändras (och vid start). Historiken gäller det gamla urvalet.
+  // Nytt kort när språk, nivå, kategorier eller ordning ändras (och vid start). Historiken gäller det gamla urvalet.
   useEffect(() => {
     historyRef.current = []
     posRef.current = -1

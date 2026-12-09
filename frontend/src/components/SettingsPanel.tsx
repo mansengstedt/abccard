@@ -3,7 +3,7 @@ import type { Texts } from '../i18n'
 import { AbcIcon } from './AbcIcon'
 import { LevelStairs } from './LevelStairs'
 import { VoicePicker } from './VoicePicker'
-import type { CardMode, Category, InputMode, Language, Player, PlayerUpdate } from '../types'
+import type { CardMode, CardOrder, Category, InputMode, Language, Player, PlayerUpdate } from '../types'
 import { confirmUpper } from '../ui'
 
 const REWARD_OPTIONS = [0, 1, 3, 5, 10]
@@ -113,6 +113,29 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
                 onClick={() => onChange({ cardMode: mode })}
               >
                 {icon}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="setting inline">
+          <span>{t.cardOrder}</span>
+          <div className="segmented">
+            {(
+              [
+                ['RANDOM', '🔀', t.orderRandom],
+                ['SORTED', '🔤', t.orderSorted],
+              ] as [CardOrder, string, string][]
+            ).map(([order, icon, label]) => (
+              <button
+                key={order}
+                className={`mode-choice ${(player.cardOrder ?? 'RANDOM') === order ? 'active' : ''}`}
+                aria-label={label}
+                aria-pressed={(player.cardOrder ?? 'RANDOM') === order}
+                title={label}
+                onClick={() => onChange({ cardOrder: order })}
+              >
+                <span aria-hidden>{icon}</span>
               </button>
             ))}
           </div>

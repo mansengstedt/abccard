@@ -66,6 +66,36 @@ export function AdminCards({ t, language, categories, onBack }: Props) {
     }
   }
 
+  /** Med kategori "alla" visas varje kategori som en egen grupp; listan är redan sorterad i kategoriernas ordning. */
+  const groups = useMemo(() => {
+    const result: { code: string; category: Category | undefined; cards: AdminCard[] }[] = []
+    for (const c of visible) {
+      const last = result[result.length - 1]
+      if (last && last.code === c.category) last.cards.push(c)
+      else result.push({ code: c.category, category: categoryByCode.get(c.category), cards: [c] })
+    }
+    return result
+  }, [visible, categoryByCode])
+
+  const renderCard = (c: AdminCard) => (
+    <div key={c.id} className="admin-card">
+      <button className="admin-card-main" onClick={() => setEditing(c)} title={t.editCard}>
+        <Picture value={c.image} alt={c.words[language]} className="admin-card-picture" />
+        <span className="admin-card-word">{c.words[language] ?? '–'}</span>
+        <span className="admin-card-word en">{c.words[language === 'sv' ? 'en' : 'sv'] ?? '–'}</span>
+        <span className="admin-card-meta">
+          <span title={categoryByCode.get(c.category)?.name}>{categoryByCode.get(c.category)?.icon ?? c.category}</span>
+          {' · '}
+          {t.level} {c.levels.join(', ')}
+          {c.hasPhoto && ' · 📷'}
+        </span>
+      </button>
+      <button className="delete-badge" aria-label={t.deletePlayer} onClick={() => void remove(c)}>
+        ✕
+      </button>
+    </div>
+  )
+
   return (
     <div className="admin-cards">
       <header className="admin-header">
@@ -106,26 +136,19 @@ export function AdminCards({ t, language, categories, onBack }: Props) {
       {!cards && !error && <p className="muted">{t.loading}</p>}
       {cards && visible.length === 0 && <p className="muted">{t.noMatchingCards}</p>}
 
-      <div className="card-grid">
-        {visible.map((c) => (
-          <div key={c.id} className="admin-card">
-            <button className="admin-card-main" onClick={() => setEditing(c)} title={t.editCard}>
-              <Picture value={c.image} alt={c.words[language]} className="admin-card-picture" />
-              <span className="admin-card-word">{c.words[language] ?? '–'}</span>
-              <span className="admin-card-word en">{c.words[language === 'sv' ? 'en' : 'sv'] ?? '–'}</span>
-              <span className="admin-card-meta">
-                <span title={categoryByCode.get(c.category)?.name}>{categoryByCode.get(c.category)?.icon ?? c.category}</span>
-                {' · '}
-                {t.level} {c.levels.join(', ')}
-                {c.hasPhoto && ' · 📷'}
-              </span>
-            </button>
-            <button className="delete-badge" aria-label={t.deletePlayer} onClick={() => void remove(c)}>
-              ✕
-            </button>
-          </div>
-        ))}
-      </div>
+      {category ? (
+        <div className="card-grid">{visible.map(renderCard)}</div>
+      ) : (
+        groups.map((g) => (
+          <section key={g.code} className="card-group">
+            <h2 className="card-group-title">
+              <span aria-hidden>{g.category?.icon}</span> {g.category?.name ?? g.code}
+              <span className="card-group-count">{g.cards.length}</span>
+            </h2>
+            <div className="card-grid">{g.cards.map(renderCard)}</div>
+          </section>
+        ))
+      )}
 
       {editing && (
         <CardForm

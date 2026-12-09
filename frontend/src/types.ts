@@ -6,6 +6,9 @@ export type InputMode = 'CLICK' | 'VOICE' | 'BOTH'
 /** TEXT: kortet visar ordet, baksidan bilden. SYMBOL: kortet visar bilden och barnet skriver eller väljer ordet. */
 export type CardMode = 'TEXT' | 'SYMBOL'
 
+/** RANDOM: korten slumpas. SORTED: korten visas i bokstavsordning efter ordet. */
+export type CardOrder = 'RANDOM' | 'SORTED'
+
 export interface Player {
   id: number
   name: string
@@ -22,10 +25,11 @@ export interface Player {
   /** Valda kategorikoder. Tom lista = alla kategorier. */
   categories: string[]
   cardMode: CardMode
+  cardOrder: CardOrder
 }
 
 export type PlayerUpdate = Partial<
-  Pick<Player, 'name' | 'avatar' | 'language' | 'level' | 'soundEnabled' | 'inputMode' | 'rewardEvery' | 'categories' | 'cardMode'>
+  Pick<Player, 'name' | 'avatar' | 'language' | 'level' | 'soundEnabled' | 'inputMode' | 'rewardEvery' | 'categories' | 'cardMode' | 'cardOrder'>
 >
 
 export interface Card {

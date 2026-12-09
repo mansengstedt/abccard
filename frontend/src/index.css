@@ -744,3 +744,15 @@ input, select, textarea { font-size: max(16px, 1em); } /* iOS zoomar in fält me
   .hint-options .hint-option.word-option { height: 60px; padding: 0 0.35rem; }
   .hint-options .word-option .hint-word { font-size: clamp(0.9rem, 4.4vw, 1.5rem); letter-spacing: 0.02em; }
 }
+
+/* ---------- kortlistan grupperad per kategori ---------- */
+.card-group { margin-top: 1.6rem; }
+.card-group:first-of-type { margin-top: 0.6rem; }
+.card-group-title {
+  display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.8rem; padding-bottom: 0.4rem;
+  font-size: 1.3rem; font-weight: 900; border-bottom: 3px solid #eadfb6;
+}
+.card-group-count {
+  margin-left: auto; font-size: 0.9rem; font-weight: 800; color: var(--muted);
+  background: #fff7d6; border-radius: 999px; padding: 0.1rem 0.7rem;
+}

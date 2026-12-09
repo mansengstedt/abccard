@@ -1,6 +1,7 @@
 package com.ment.abccard.web.controller;
 
 import com.ment.abccard.domain.CardMode;
+import com.ment.abccard.domain.CardOrder;
 import com.ment.abccard.domain.InputMode;
 import com.ment.abccard.web.dto.CardAdminDto;
 import com.ment.abccard.web.dto.PlayerDto;
@@ -16,12 +17,12 @@ final class TestData {
 
     static PlayerDto player(long id, String name) {
         return new PlayerDto(id, name, "🦊", false, "sv", 1, true, InputMode.CLICK, 3, 0, false, List.of(),
-                CardMode.TEXT);
+                CardMode.TEXT, CardOrder.RANDOM);
     }
 
     static PlayerDto admin(long id) {
         return new PlayerDto(id, "Admin", "🔑", false, "sv", 1, true, InputMode.CLICK, 3, 0, true, List.of(),
-                CardMode.TEXT);
+                CardMode.TEXT, CardOrder.RANDOM);
     }
 
     static CardAdminDto card(long id, String sv, String en) {

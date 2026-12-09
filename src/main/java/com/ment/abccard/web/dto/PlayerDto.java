@@ -2,6 +2,7 @@ package com.ment.abccard.web.dto;
 
 import com.ment.abccard.domain.InputMode;
 import com.ment.abccard.domain.CardMode;
+import com.ment.abccard.domain.CardOrder;
 import com.ment.abccard.domain.Category;
 import com.ment.abccard.domain.Player;
 
@@ -22,7 +23,9 @@ public record PlayerDto(
         boolean admin,
         /** Valda kategorikoder. Tom lista = alla. */
         List<String> categories,
-        CardMode cardMode) {
+        CardMode cardMode,
+        /** Slumpad eller sorterad (bokstavsordning) visning av korten. */
+        CardOrder cardOrder) {
 
     public static PlayerDto from(Player p) {
         return new PlayerDto(p.getId(), p.getName(), p.getAvatar(), p.hasPhoto(), p.getLanguage(), p.getLevel(),
@@ -31,6 +34,7 @@ public record PlayerDto(
                         .sorted(Comparator.comparingInt(Category::getSortOrder))
                         .map(Category::getCode)
                         .toList(),
-                p.getCardMode());
+                p.getCardMode(),
+                p.getCardOrder());
     }
 }
