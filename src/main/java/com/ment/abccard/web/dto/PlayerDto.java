@@ -26,7 +26,7 @@ public record PlayerDto(
         CardMode cardMode,
         // Slumpad eller sorterad (bokstavsordning) visning av korten.
         CardOrder cardOrder,
-        /** Uppspelning: sekunder för framsidan respektive det vända kortet. */
+        // Uppspelning: sekunder för framsidan respektive det vända kortet.
         int playFrontSeconds,
         int playBackSeconds) {
 
