@@ -756,3 +756,27 @@ input, select, textarea { font-size: max(16px, 1em); } /* iOS zoomar in fält me
   margin-left: auto; font-size: 0.9rem; font-weight: 800; color: var(--muted);
   background: #fff7d6; border-radius: 999px; padding: 0.1rem 0.7rem;
 }
+
+/* ---------- "Ny spelare" som liten knapp bredvid rubriken ---------- */
+.who-plays-row { display: flex; align-items: center; justify-content: center; gap: 0.8rem; flex-wrap: wrap; margin: 0.5rem 0 1.5rem; }
+.who-plays-row h1 { margin: 0; }
+.add-player-btn, .admin-player-btn { font-size: 0.85rem; padding: 0.3rem 0.7rem; opacity: 0.85; }
+
+/* ---------- administratörsknappen till höger om ABC ---------- */
+.brand { display: flex; align-items: center; justify-content: center; gap: 0.8rem; flex-wrap: wrap; }
+
+/* ---------- ångra borttagning av spelare ---------- */
+.undo-toast {
+  position: fixed; left: 50%; bottom: max(1.2rem, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  display: flex; align-items: center; gap: 1rem; padding: 0.7rem 0.8rem 0.7rem 1.2rem; z-index: 50;
+  background: #333; color: white; border-radius: 16px; box-shadow: var(--shadow); font-weight: 800;
+  max-width: calc(100vw - 2rem);
+}
+
+/* ---------- borttagningsläge: hela spelarrutan är ta bort-knappen ---------- */
+.delete-hint { margin: -0.6rem 0 1.2rem; font-weight: 800; color: var(--bad); text-transform: none; }
+.player-button.deletable { outline: 4px dashed var(--bad); outline-offset: -4px; }
+.delete-label {
+  font-size: 0.9rem; font-weight: 900; color: white; background: var(--bad);
+  border-radius: 999px; padding: 0.2rem 0.8rem;
+}
