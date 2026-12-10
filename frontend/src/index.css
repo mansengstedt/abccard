@@ -860,3 +860,44 @@ input, select, textarea { font-size: max(16px, 1em); } /* iOS zoomar in fält me
 @media (prefers-reduced-motion: reduce) {
   .deal, .card-slot .play-stack { animation: none; }
 }
+
+/* ---------- svep åt sidan för att bläddra bland korten ---------- */
+/*
+ * touch-action: none – appen hanterar alla drag på kortet: sidled = bläddra, uppåt = ledtråd, nedåt = dölj ledtråd.
+ * Sidan scrollas genom att dra utanför kortet (och ledtrådspanelen scrollas fram automatiskt).
+ */
+.card-slot .play-stack { touch-action: none; }
+.swipe { position: relative; z-index: 1; transition: transform 0.25s ease-out; }
+.play-stack.dragging .swipe { transition: none; }
+/* Kortet går att trycka på för att vända det */
+.swipe { cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+
+/* ---------- långt tryck på kortet = spela upp / stoppa ---------- */
+.card-slot .play-stack { -webkit-touch-callout: none; }   /* ingen iOS-meny (kopiera, markera) vid långt tryck */
+/*
+ * Ringen fylls på medan fingret hålls kvar. Den syns först efter en kort fördröjning, så att vanliga
+ * korta tryck (vänd kortet) inte blinkar till.
+ */
+.press-ring {
+  position: absolute; left: 50%; top: 50%; z-index: 3; width: 96px; height: 96px; margin: -48px 0 0 -48px;
+  border-radius: 50%; display: grid; place-items: center; pointer-events: none;
+  background: conic-gradient(var(--c1) calc(var(--p, 0) * 1turn), rgba(255, 255, 255, 0.85) 0);
+  box-shadow: var(--shadow); opacity: 0;
+  animation-name: press-fill; animation-timing-function: linear; animation-fill-mode: forwards;
+}
+.press-ring span {
+  width: 72px; height: 72px; border-radius: 50%; background: white; display: grid; place-items: center;
+  font-family: system-ui, sans-serif; font-size: 2rem; font-weight: 900; color: var(--c1);
+}
+@property --p { syntax: '<number>'; inherits: false; initial-value: 0; }
+@keyframes press-fill {
+  0%, 20% { --p: 0; opacity: 0; }
+  30% { opacity: 1; }
+  100% { --p: 1; opacity: 1; }
+}
+
+/* Svep uppåt på kortet = visa ledtråd: en 💡 syns under kortet medan det dras uppåt */
+.swipe-hint-icon {
+  position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); z-index: 0;
+  font-size: 2.6rem; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+}

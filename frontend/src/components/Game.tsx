@@ -17,6 +17,13 @@ const AUTO_NEXT_MS = 2600
 /** Så många kort bakåt man kan gå. */
 const HISTORY_MAX = 50
 const SHAKE_MS = 600
+/** Svep: minsta sträcka i sidled (px) och högsta tid (ms) för att räknas som ett svep och inte ett tryck eller en scroll. */
+const SWIPE_MIN_PX = 50
+const SWIPE_MAX_MS = 800
+/** Långt tryck på kortet (fingret stilla så länge) startar/stoppar uppspelningen. */
+const LONG_PRESS_MS = 600
+/** Rör sig fingret mer än så avbryts det långa trycket (det blir ett svep eller en scroll). */
+const LONG_PRESS_MOVE_PX = 10
 /** Uppspelning: standardtider (sekunder) om spelaren saknar egna; ställs in per spelare under ⚙️. */
 const DEFAULT_PLAY_FRONT_S = 3
 const DEFAULT_PLAY_BACK_S = 2
@@ -53,6 +60,15 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
   const [phase, setPhase] = useState<'front' | 'back'>('front')
   /** Räknas upp för varje nytt kort, så att "dela ut"-animationen spelas även om samma kort kommer igen. */
   const [dealCount, setDealCount] = useState(0)
+  /** Hur långt kortet dras i sidled under ett svep (px), för att kortet ska följa fingret. */
+  const [dragX, setDragX] = useState(0)
+  /** Hur långt kortet dras uppåt (negativt) eller nedåt under ett lodrätt svep (px). */
+  const [dragY, setDragY] = useState(0)
+  const swipeStart = useRef<{ x: number; y: number; t: number; horizontal: boolean | null } | null>(null)
+  /** Långt tryck: timer, om det har utlösts (då ska klicket som följer inte vända kortet) och om ringen visas. */
+  const longPressTimer = useRef<number | undefined>(undefined)
+  const longPressFired = useRef(false)
+  const [pressing, setPressing] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const mode: CardMode = player.cardMode ?? 'TEXT'
   const order = player.cardOrder ?? 'RANDOM'
@@ -164,6 +180,106 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
   useEffect(() => {
     if (error && !card) setPlaying(false)
   }, [error, card])
+
+  /*
+   * Svep på kortet (iPhone/iPad): åt vänster = nästa kort (som ➡️), åt höger = föregående kort (som ⬅️).
+   * Kortet följer fingret i sidled; ett lodrätt drag släpps igenom så att sidan fortfarande kan scrollas.
+   */
+  const cancelLongPress = () => {
+    window.clearTimeout(longPressTimer.current)
+    longPressTimer.current = undefined
+    setPressing(false)
+  }
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    cancelLongPress()
+    if (e.touches.length !== 1) return
+    const touch = e.touches[0]
+    swipeStart.current = { x: touch.clientX, y: touch.clientY, t: Date.now(), horizontal: null }
+    longPressFired.current = false
+    setPressing(true)
+    longPressTimer.current = window.setTimeout(() => {
+      longPressTimer.current = undefined
+      longPressFired.current = true
+      setPressing(false)
+      vibrate(30)
+      togglePlaying()
+    }, LONG_PRESS_MS)
+  }
+
+  const onTouchMove = (e: React.TouchEvent) => {
+    const start = swipeStart.current
+    if (!start) return
+    const dx = e.touches[0].clientX - start.x
+    const dy = e.touches[0].clientY - start.y
+    if (Math.abs(dx) > LONG_PRESS_MOVE_PX || Math.abs(dy) > LONG_PRESS_MOVE_PX) cancelLongPress()
+    // Avgör riktningen en gång, efter några pixlars rörelse.
+    if (start.horizontal === null && Math.abs(dx) + Math.abs(dy) > 10) start.horizontal = Math.abs(dx) > Math.abs(dy)
+    if (start.horizontal) {
+      const blocked = (dx > 0 && !canGoBack) || busy
+      setDragX(blocked ? dx * 0.15 : dx * 0.6) // motstånd när det inte finns något åt det hållet
+    } else if (start.horizontal === false) {
+      // Uppåt = visa ledtråd, nedåt = dölj ledtråd. Motstånd när gesten inte gör något just nu.
+      const allowed = dy < 0 ? canShowHint : hints != null
+      setDragY(Math.max(-90, Math.min(90, allowed ? dy * 0.5 : dy * 0.12)))
+    }
+  }
+
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = swipeStart.current
+    swipeStart.current = null
+    setDragX(0)
+    setDragY(0)
+    cancelLongPress()
+    if (!start || start.horizontal === null) return
+    if (!start.horizontal) {
+      const dy = e.changedTouches[0].clientY - start.y
+      if (Math.abs(dy) < SWIPE_MIN_PX || Date.now() - start.t > SWIPE_MAX_MS) return
+      if (dy < 0 && canShowHint) {
+        setPlaying(false)
+        void showHint()
+      } else if (dy > 0 && hints) {
+        hideHint()
+      }
+      return
+    }
+    const dx = e.changedTouches[0].clientX - start.x
+    if (Math.abs(dx) < SWIPE_MIN_PX || Date.now() - start.t > SWIPE_MAX_MS) return
+    if (dx < 0) {
+      if (!busy) void loadNext()
+    } else if (canGoBack && !busy) {
+      goBack()
+    }
+  }
+
+  /** Vänder kortet (🔄 eller ett tryck på kortet). Som vid uppspelning sägs ordet när baksidan visas. */
+  const flipCard = () => {
+    // Klicket som följer efter ett långt tryck ska inte också vända kortet.
+    if (longPressFired.current) {
+      longPressFired.current = false
+      return
+    }
+    if (solved) return
+    setPlaying(false)
+    if (!flipped && card) say(card.word.toLowerCase())
+    else stopSpeaking()
+    setFlipped(!flipped)
+  }
+
+  /** 💡 och svep uppåt: ledtråd går att visa om den inte redan visas och kortet inte är besvarat. */
+  const canShowHint = !!card && !hints && !solved
+
+  /** Svep nedåt: dölj ledtrådarna igen (felaktiga val glöms, så alla alternativ går att välja nästa gång). */
+  const hideHint = () => {
+    setHints(null)
+    setWrongIds(new Set())
+  }
+
+  const togglePlaying = () => {
+    clearTimer()
+    stopSpeaking()
+    setPlaying((p) => !p)
+  }
 
   const startPlaying = () => {
     clearTimer()
@@ -371,15 +487,49 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
              * Kortet ligger alltid på en kortlek. Varje nytt kort "delas ut" från leken. Under uppspelning (▶)
              * räknar en list under kortet ner tills kortet vänds (blå) och tills nästa kort (gul).
              */
-            <div className="play-stack">
+            <div
+              className={`play-stack ${dragX || dragY ? 'dragging' : ''}`}
+              onTouchStart={onTouchStart}
+              onTouchMove={onTouchMove}
+              onTouchEnd={onTouchEnd}
+              onTouchCancel={() => {
+                swipeStart.current = null
+                setDragX(0)
+                setDragY(0)
+                cancelLongPress()
+              }}
+              onContextMenu={(e) => e.preventDefault()}
+            >
               <div className="deck" aria-hidden>
                 <span />
                 <span />
                 <span />
               </div>
+              {/* Ett tryck på kortet vänder det. Ett svep räknas inte som tryck (webbläsaren skickar då inget klick). */}
+              <div
+                className="swipe"
+                onClick={flipCard}
+                style={
+                  dragX || dragY
+                    ? { transform: `translate(${dragX}px, ${dragY}px) rotate(${dragX / 40}deg)` }
+                    : undefined
+                }
+              >
               <div key={dealCount} className="deal">
                 <WordCard card={card} mode={mode} flipped={flipped} shake={shake} celebrate={solved} />
               </div>
+              </div>
+              {/* Under ett svep uppåt syns en 💡 under kortet, som "dras upp" tillsammans med kortet. */}
+              {dragY < -10 && canShowHint && (
+                <div className="swipe-hint-icon" aria-hidden style={{ opacity: Math.min(1, -dragY / 60) }}>
+                  💡
+                </div>
+              )}
+              {pressing && (
+                <div className="press-ring" aria-hidden style={{ animationDuration: `${LONG_PRESS_MS}ms` }}>
+                  <span>{playing ? '\u25A0\uFE0E' : '\u25B6\uFE0E'}</span>
+                </div>
+              )}
               {playing && (
                 <div className="play-timer" aria-hidden>
                   <span
@@ -402,13 +552,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
               aria-label={flipped ? t.showFront : t.showBack}
               title={flipped ? t.showFront : t.showBack}
               disabled={solved}
-              onClick={() => {
-                setPlaying(false)
-                // Som vid uppspelning: säg ordet när kortet vänds till baksidan (om ljudet är på).
-                if (!flipped && card) say(card.word.toLowerCase())
-                else stopSpeaking()
-                setFlipped(!flipped)
-              }}
+              onClick={flipCard}
             >
               🔄
             </button>
@@ -416,7 +560,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
               className="round-btn"
               aria-label={t.hint}
               title={t.hint}
-              disabled={!!hints || solved}
+              disabled={!canShowHint}
               onClick={() => {
                 setPlaying(false)
                 void showHint()
