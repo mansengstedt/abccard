@@ -154,19 +154,28 @@ export function stopSpeaking() {
 }
 
 // ---------------------------------------------------------------------------
-// Taligenkänning (för kommande VOICE/BOTH-läge)
+// Taligenkänning (svar med rösten i läge VOICE/BOTH)
 // ---------------------------------------------------------------------------
 
 /** Minimal typning av webbläsarens SpeechRecognition (finns inte i lib.dom för alla webbläsare). */
+interface RecognitionResultLike extends ArrayLike<{ transcript: string }> {
+  isFinal?: boolean
+}
 interface RecognitionLike {
   lang: string
+  continuous: boolean
   interimResults: boolean
   maxAlternatives: number
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
-  onerror: ((e: unknown) => void) | null
+  onresult: ((e: { resultIndex?: number; results: ArrayLike<RecognitionResultLike> }) => void) | null
+  onerror: ((e: { error?: string }) => void) | null
   onend: (() => void) | null
+  onstart: (() => void) | null
+  onaudiostart: (() => void) | null
+  onspeechstart: (() => void) | null
+  onspeechend: (() => void) | null
   start(): void
   stop(): void
+  abort(): void
 }
 
 type RecognitionCtor = new () => RecognitionLike
@@ -177,37 +186,160 @@ function recognitionCtor(): RecognitionCtor | undefined {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition
 }
 
-export function isSpeechRecognitionSupported(): boolean {
-  return recognitionCtor() !== undefined
+/**
+ * Andra webbläsare än Safari på iPhone/iPad (Chrome, Firefox, Edge …) bygger på iOS inbyggda webbvy. Där finns
+ * taligenkänningen, och mikrofonen startar, men den hör aldrig något tal (provat: Chrome på iPhone).
+ * Safari fungerar. Känns igen på användaragentens CriOS/FxiOS/EdgiOS/OPiOS m.fl.
+ */
+function isNonSafariIosBrowser(): boolean {
+  const ua = navigator.userAgent
+  return /(iPhone|iPad|iPod)/.test(ua) && /(CriOS|FxiOS|EdgiOS|OPiOS|GSA|DuckDuckGo|YaBrowser)/.test(ua)
 }
 
 /**
- * Lyssnar efter ett ord och returnerar alla alternativa tolkningar. Svaret skickas till backend
- * som `spokenText`, där det jämförs med kortets ord med tillåten avvikelse (speech.max.distance).
+ * Varför taligenkänning inte går att använda här, eller null om den går:
+ * 'insecure' = sidan är öppnad över http (t.ex. http://192.168.x.x:5173); mikrofonen kräver https eller localhost.
+ * 'ios-browser' = annan webbläsare än Safari på iPhone/iPad; använd Safari.
+ * 'unsupported' = webbläsaren saknar taligenkänning (t.ex. Firefox på dator).
  */
-export function listenOnce(language: Language): Promise<string[]> {
+export function speechRecognitionProblem(): 'insecure' | 'ios-browser' | 'unsupported' | null {
+  if (typeof window === 'undefined') return 'unsupported'
+  if (!window.isSecureContext) return 'insecure'
+  if (isNonSafariIosBrowser()) return 'ios-browser'
+  return recognitionCtor() === undefined ? 'unsupported' : null
+}
+
+/** Finns taligenkänning i webbläsaren? (Chrome, Edge, Safari ja; Firefox nej.) Kräver dessutom https eller localhost. */
+export function isSpeechRecognitionSupported(): boolean {
+  return speechRecognitionProblem() === null
+}
+
+/** Varför lyssningen misslyckades: inget stöd, mikrofonen nekad eller annat fel (t.ex. inget nätverk). */
+export class ListenError extends Error {
+  constructor(readonly reason: 'unsupported' | 'denied' | 'failed', message: string) {
+    super(message)
+  }
+}
+
+/** Pågående lyssning: resultatet, ett sätt att avbryta (då blir resultatet en tom lista) och en händelselogg för felsökning. */
+export interface Listening {
+  result: Promise<string[]>
+  cancel: () => void
+  /** Händelser i ordning, t.ex. "start audio speech interim:1 end". Loggas i konsolen (console.debug) vid problem. */
+  events: string[]
+}
+
+/** Ingen början på tal inom så lång tid avbryter lyssningen. När barnet börjat prata gäller taligenkänningens egen slut-detektering. */
+const LISTEN_TIMEOUT_MS = 8000
+
+/**
+ * Lyssnar efter ett ord ("tryck och prata") och ger alla alternativa tolkningar, bäst först.
+ * Inga start- eller stoppord behövs: taligenkänningen slutar själv när barnet tystnar.
+ * Måste anropas direkt i en tryckhändelse (iOS kräver det för mikrofonen).
+ * <p>
+ * Safari på iPhone/iPad levererar ibland bara preliminära (interim) resultat och avslutar utan något slutgiltigt.
+ * Därför begärs preliminära resultat, det senaste sparas, och det används om lyssningen tar slut utan slutresultat.
+ * Svaret skickas till backend som spokenAlternatives och rättas med tillåten avvikelse (speech.max.distance).
+ */
+export function listenOnce(language: Language, timeoutMs = LISTEN_TIMEOUT_MS): Listening {
+  const events: string[] = []
   const Ctor = recognitionCtor()
-  if (!Ctor) return Promise.reject(new Error('Taligenkänning stöds inte i den här webbläsaren'))
-  return new Promise((resolve, reject) => {
-    const rec = new Ctor()
-    rec.lang = LOCALES[language]
-    rec.interimResults = false
-    rec.maxAlternatives = 5
-    let done = false
+  if (!Ctor || !isSpeechRecognitionSupported()) {
+    return {
+      result: Promise.reject(new ListenError('unsupported', 'Taligenkänning stöds inte här')),
+      cancel: () => {},
+      events,
+    }
+  }
+  // Appens egen röst får inte höras av mikrofonen ("Bravo …" tolkat som ett svar). Avbryt bara om något faktiskt
+  // talas: cancel() i onödan kan på iOS påverka ljudsessionen precis när mikrofonen ska starta.
+  if (window.speechSynthesis?.speaking || window.speechSynthesis?.pending) stopSpeaking()
+  const rec = new Ctor()
+  rec.lang = LOCALES[language]
+  rec.continuous = false
+  rec.interimResults = true
+  rec.maxAlternatives = 5
+  let settled = false
+  let timer: number | undefined
+  /** Senaste (preliminära) tolkningar, används om lyssningen slutar utan slutresultat. */
+  let latest: string[] = []
+  const result = new Promise<string[]>((resolve, reject) => {
+    const finish = (value: string[] | ListenError) => {
+      if (settled) return
+      settled = true
+      window.clearTimeout(timer)
+      if (value instanceof ListenError) reject(value)
+      else resolve(value)
+    }
+    const abort = () => {
+      try {
+        rec.abort()
+      } catch {
+        /* redan stoppad */
+      }
+    }
+    rec.onstart = () => events.push('start')
+    rec.onaudiostart = () => events.push('audio')
+    rec.onspeechstart = () => {
+      events.push('speech')
+      window.clearTimeout(timer) // barnet pratar: låt taligenkänningen avgöra när det är slut
+      timer = window.setTimeout(() => {
+        events.push('timeout2')
+        try {
+          rec.stop() // stop (inte abort) ger det som hörts hittills
+        } catch {
+          /* redan stoppad */
+        }
+      }, timeoutMs)
+    }
+    rec.onspeechend = () => events.push('speechend')
     rec.onresult = (e) => {
-      done = true
-      const first = e.results[0]
+      const last = e.results[e.results.length - 1]
+      if (!last) return
       const alternatives: string[] = []
-      for (let i = 0; i < first.length; i++) alternatives.push(first[i].transcript)
-      resolve(alternatives)
+      for (let i = 0; i < last.length; i++) {
+        const text = last[i]?.transcript?.trim()
+        if (text && !alternatives.includes(text)) alternatives.push(text)
+      }
+      events.push(last.isFinal ? `final:${alternatives.length}` : `interim:${alternatives.length}`)
+      if (alternatives.length > 0) latest = alternatives
+      if (last.isFinal && latest.length > 0) finish(latest)
     }
     rec.onerror = (e) => {
-      done = true
-      reject(e)
+      events.push(`error:${e.error ?? '?'}`)
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        finish(new ListenError('denied', 'Mikrofonen eller taligenkänningen är inte tillåten'))
+      } else if (e.error === 'no-speech' || e.error === 'aborted') {
+        finish(latest)
+      } else {
+        finish(new ListenError('failed', `Taligenkänningen misslyckades (${e.error ?? 'okänt fel'})`))
+      }
     }
     rec.onend = () => {
-      if (!done) resolve([])
+      events.push('end')
+      finish(latest)
     }
-    rec.start()
+    timer = window.setTimeout(() => {
+      events.push('timeout')
+      abort()
+      finish(latest)
+    }, timeoutMs)
+    try {
+      rec.start()
+    } catch (err) {
+      events.push('start-failed')
+      finish(new ListenError('failed', `Kunde inte starta mikrofonen (${String(err)})`))
+    }
   })
+  return {
+    result,
+    cancel: () => {
+      try {
+        rec.abort()
+      } catch {
+        /* redan stoppad */
+      }
+    },
+    events,
+  }
 }

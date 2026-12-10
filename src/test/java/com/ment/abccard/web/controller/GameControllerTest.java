@@ -168,6 +168,29 @@ class GameControllerTest {
     }
 
     @Test
+    void answerPassesSpokenAlternatives() throws Exception {
+        when(service.answer(any())).thenReturn(new AnswerResult(true, 1, 3, null));
+
+        mvc.perform(post("/api/game/answer").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"playerId\":1,\"cardId\":1,\"language\":\"sv\",\"spokenAlternatives\":[\"sål\",\"sol\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.correct").value(true));
+
+        verify(service).answer(argThat((AnswerRequest r) -> r.spokenAlternatives().equals(List.of("sål", "sol"))));
+    }
+
+    @Test
+    void tooManySpokenAlternativesIsBadRequest() throws Exception {
+        mvc.perform(post("/api/game/answer").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cardId\":1,\"language\":\"sv\",\"spokenAlternatives\":"
+                                + "[\"a\",\"b\",\"c\",\"d\",\"e\",\"f\",\"g\",\"h\",\"i\",\"j\",\"k\"]}"))
+                .andExpect(status().isBadRequest());
+        verify(service, never()).answer(any());
+    }
+
+    @Test
     void answerWithoutCardIdIsBadRequest() throws Exception {
         mvc.perform(post("/api/game/answer").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -186,12 +209,12 @@ class GameControllerTest {
 
     @Test
     void answerWithNeitherChoiceNorTextIsBadRequest() throws Exception {
-        when(service.answer(any())).thenThrow(new IllegalArgumentException("selectedCardId, typedText eller spokenText måste anges"));
+        when(service.answer(any())).thenThrow(new IllegalArgumentException("selectedCardId, typedText eller spokenAlternatives måste anges"));
 
         mvc.perform(post("/api/game/answer").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"playerId\":1,\"cardId\":1,\"language\":\"sv\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("selectedCardId, typedText eller spokenText måste anges"));
+                .andExpect(jsonPath("$.detail").value("selectedCardId, typedText eller spokenAlternatives måste anges"));
     }
 }

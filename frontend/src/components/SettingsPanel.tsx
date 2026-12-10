@@ -1,3 +1,4 @@
+import { isSpeechRecognitionSupported, speechRecognitionProblem } from '../speech'
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Texts } from '../i18n'
 import { AbcIcon } from './AbcIcon'
@@ -66,6 +67,8 @@ function NameField({ t, name, onSave }: { t: Texts; name: string; onSave: (name:
     </form>
   )
 }
+
+const voiceSupported = isSpeechRecognitionSupported()
 
 export function SettingsPanel({ t, player, categories, onChange, onChangePicture, rewardCount, onResetRewards, onClose }: Props) {
   return (
@@ -262,14 +265,16 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
               <button
                 key={mode}
                 className={player.inputMode === mode ? 'active' : ''}
-                disabled={mode !== 'CLICK'}
-                title={mode !== 'CLICK' ? t.comingSoon : undefined}
+                title={mode !== 'CLICK' && !voiceSupported ? t.voiceUnsupported : undefined}
                 onClick={() => onChange({ inputMode: mode })}
               >
                 {label}
               </button>
             ))}
           </div>
+          {player.inputMode !== 'CLICK' && (
+            <small className="voice-note">{voiceSupported ? t.voiceHelp : speechRecognitionProblem() === 'insecure' ? t.voiceNeedsHttps : speechRecognitionProblem() === 'ios-browser' ? t.voiceUseSafari : t.voiceUnsupported}</small>
+          )}
         </div>
 
         <div className="settings-footer">
