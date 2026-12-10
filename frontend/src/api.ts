@@ -110,6 +110,8 @@ export const api = {
     language: Language
     selectedCardId?: number
     spokenText?: string
+    /** Taligenkänningens alternativa tolkningar; rätt om något av dem matchar kortets ord. */
+    spokenAlternatives?: string[]
     typedText?: string
     /** Kortet är redan besvarat rätt (man har gått tillbaka); ger ingen stjärna eller present. */
     repeat?: boolean

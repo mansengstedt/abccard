@@ -901,3 +901,21 @@ input, select, textarea { font-size: max(16px, 1em); } /* iOS zoomar in fält me
   position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); z-index: 0;
   font-size: 2.6rem; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
 }
+
+/* ---------- tal: 🎤 tryck och prata ---------- */
+.mic-btn.listening { background: var(--bad); color: white; animation: mic-pulse 1.1s ease-in-out infinite; }
+@keyframes mic-pulse { 0%, 100% { box-shadow: var(--shadow), 0 0 0 0 rgba(255, 80, 80, 0); }
+  50% { box-shadow: var(--shadow), 0 0 0 10px rgba(255, 80, 80, 0.3); } }
+@media (prefers-reduced-motion: reduce) { .mic-btn.listening { animation: none; } }
+.heard { margin: 0; font-size: 1.3rem; font-weight: 800; text-align: center; }
+.heard b { letter-spacing: 0.05em; }
+.heard.listening { color: var(--bad); }
+.voice-note { display: block; margin-top: 0.3rem; color: var(--muted); text-transform: none; }
+/* Fyra runda knappar under kortet på telefon (🔄 💡 🎤 ▶) */
+@media (max-width: 480px) and (orientation: portrait) {
+  .card-actions { gap: 0.8rem; }
+}
+/* 🎤 utan stöd (http eller fel webbläsare): nedtonad men tryckbar, så att ett tryck förklarar varför */
+.mic-btn.unavailable { opacity: 0.45; filter: grayscale(1); }
+/* Snäll återkoppling på talat svar, under "Jag hörde …" */
+.voice-feedback { display: block; margin-top: 0.2rem; font-size: 1rem; font-weight: 700; color: var(--muted); }

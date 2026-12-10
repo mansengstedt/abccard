@@ -113,6 +113,18 @@ public class GameService {
         return sorted.getFirst();
     }
 
+    /** Talade alternativ; spokenText (ett enda alternativ) räknas med för äldre klienter. */
+    private static List<String> spokenAlternatives(AnswerRequest req) {
+        List<String> spoken = new ArrayList<>();
+        if (req.spokenAlternatives() != null) {
+            req.spokenAlternatives().stream().filter(s -> s != null && !s.isBlank()).forEach(spoken::add);
+        }
+        if (req.spokenText() != null && !req.spokenText().isBlank()) {
+            spoken.add(req.spokenText());
+        }
+        return spoken;
+    }
+
     /**
      * Ledtråd: rätt alternativ plus (hint.image.count - 1) andra i slumpad ordning.
      * I TEXT-läge är alternativen bilder, i SYMBOL-läge ord. Alternativ från samma kategori
@@ -163,15 +175,17 @@ public class GameService {
                 .orElseThrow(() -> new NotFoundException("Kort " + req.cardId() + " finns inte för språk " + req.language()));
 
         boolean correct;
-        String text = req.typedText() != null ? req.typedText() : req.spokenText();
+        List<String> spoken = spokenAlternatives(req);
+        int tolerance = settings.speechMaxDistance();
         if (req.selectedCardId() != null) {
             correct = req.selectedCardId().equals(req.cardId());
-        } else if (text != null) {
-            int tolerance = settings.speechMaxDistance();
-            correct = PhoneticMatcher.matches(text, card.getWord(), req.language(), tolerance)
-                    || WordMatcher.matches(text, card.getWord(), tolerance);
+        } else if (req.typedText() != null) {
+            correct = PhoneticMatcher.matches(req.typedText(), card.getWord(), req.language(), tolerance)
+                    || WordMatcher.matches(req.typedText(), card.getWord(), tolerance);
+        } else if (!spoken.isEmpty()) {
+            correct = SpokenAnswerMatcher.matches(spoken, card.getWord(), req.language(), tolerance);
         } else {
-            throw new IllegalArgumentException("selectedCardId, typedText eller spokenText måste anges");
+            throw new IllegalArgumentException("selectedCardId, typedText eller spokenAlternatives måste anges");
         }
 
         if (req.playerId() == null) {

@@ -44,20 +44,21 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
 (`Skapade administratören 'Admin' med genererat lösenord: …`). Lösenordet kan sedan bytas i appen
 (*Byt lösenord* när man är inloggad). Variablerna används bara när ingen administratör finns.
 
-## Spelets funktioner (version 1)
+## Spelets funktioner
 
 - **Användare utan inloggning**: välj spelare genom att klicka på foto/figur. Max antal barn (default 5) styrs i DB.
   Foto kan tas med mobilkameran direkt i formuläret.
 - **Versaler**: alla texter i gränssnittet (knappar, fält, rubriker, dialoger) visas med versaler, eftersom barnen
   lär sig dem först. Det görs med CSS (`text-transform`), så uppläsningen använder vanlig stavning.
 - **Byt namn**: ⚙️ → *Namn* (spara med ✔️ eller Enter).
-- **Byt profilbild**: ⚙️ → *Byt profilbild* i spelet (nytt foto eller en figur), eller 📷 på startsidan i administratörens *Ändra*-läge.
-- **Administratör** (🔑): klicka på administratörens foto och ange lösenord. Inloggad administratör kan
-  spela som vanligt, logga ut (🚪 i spelet eller *Logga ut* på startsidan), byta lösenord och i *Ändra*-läget
-  byta bild på och ta bort användare. Administratören kan inte ta bort sig själv, och den sista administratören
-  kan inte tas bort. Barnen behöver aldrig logga in.
+- **Byt profilbild**: ⚙️ → *Byt profilbild* i spelet (nytt foto eller en figur), eller 📷 på startsidan i administratörens *Ta bort spelare*-läge.
+- **Administratör** (🔑-knappen till höger om ABC): ange lösenord; därefter visas startsidan med administratörens
+  val: 🃏 *Kort*, 🗑️ *Ta bort spelare* (tryck på spelaren; borttagningen kan ångras i 8 sekunder),
+  🔒 *Byt lösenord* och 🚪 *Logga ut*. Tryck på 🔑 igen för att spela som administratör. Administratören kan inte
+  ta bort sig själv. Barnen behöver aldrig logga in. *＋ Ny spelare* är en liten knapp bredvid *Vem ska spela?*.
 - **Kategorier** med symboler: 🐾 Djur, 🌳 Natur, 🍽️ Mat, 🍎 Frukt, 🥕 Grönsaker, 🏠 Hemföremål, 🤖 Maskiner,
-  🚗 Fordon, 🧸 Leksaker, 🔢 Siffror (NOLL–TIO), 🚩 Flaggor (de nordiska länderna), 👨‍👩‍👧 Familj, 👫 Kompisar, ✨ Övrigt. Under ⚙️ → *Kategorier* väljer spelaren en eller flera
+  🚗 Fordon, 🧸 Leksaker, 🔢 Siffror (NOLL–TIO), 🚩 Flaggor (de nordiska länderna), 👨‍👩‍👧 Familj, 👫 Kompisar,
+  🖐️ Kroppsdelar, 🧚 Sagofigurer, 🎨 Färger, 👕 Kläder, 🔷 Former, ✨ Övrigt. Under ⚙️ → *Kategorier* väljer spelaren en eller flera
   kategorier, eller *Alla* (default). Valda kategorier visas som symboler överst i spelet.
 - **Nivå** visas överst i spelet som en trappa med fem steg; aktuell nivå är ifylld med siffran i steget.
   **Ett kort kan ingå i flera nivåer** (t.ex. 1, 2 och 3), vilket väljs i kortadministrationen.
@@ -69,25 +70,86 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
   - **TEXT**: ordet med versaler på framsidan, bilden på baksidan. Ledtråden visar bilder att välja bland.
   - **SYMBOL**: bilden på framsidan, ordet på baksidan. Barnet skriver ordet i fältet under kortet (visas alltid med
     versaler) eller väljer bland ord i ledtråden (t.ex. MAMMA, PAPPA, FARMOR – ord från samma kategori föredras).
-- **Fonetisk rättning** av inskrivna (och framöver talade) ord, se `PhoneticMatcher`: ord som låter likadant godkänns
+- **Fonetisk rättning** av inskrivna och talade ord, se `PhoneticMatcher`: ord som låter likadant godkänns
   även om de är felstavade, t.ex. MAMA → MAMMA, ELIFANT → ELEFANT, SJÖLDPADA → SKÖLDPADDA, JIRAF → GIRAFF,
   men inte PAPPA → MAMMA. Stavningar som låter lika slås ihop (CK/K, C/K/S, Z/S, W/V, mjukt G/J, SJ/SCH/SK, TJ/KJ,
   Ä/E, Å/O, dubbelteckning) och närliggande ljud (B/P, D/T, G/K, F/V, M/N …) räknas som halva fel.
   Tillåtet antal fel är `speech.max.distance` (1) plus 1 för ord med minst 6 ljud och plus 1 till från 9 ljud.
 - **Kort** med 3D-vändning och färgglada bokstäver som alltid ryms på en rad.
-- **Knappar under kortet**: 🔄 *Visa baksidan* och 💡 *Visa en ledtråd*.
+- **Knappar under kortet**: 🔄 *Vänd kortet* (ordet sägs när baksidan visas), 💡 *Visa en ledtråd*,
+  🎤 *Säg ordet* (svarsläge Tal eller Tal + klick, se [Svara med rösten](#svara-med-rösten)) och ▶/■ *Spela upp/Stoppa*.
+- **Kortlek**: kortet ligger på en kortlek, och varje nytt kort "delas ut" från leken.
+- **Uppspelning** (▶ eller långt tryck på kortet): kortet visas i valt kortläge, vänds (ordet sägs), och nästa kort
+  delas ut, om och om igen. En list under kortet räknar ner (blå till vändningen, gul till nästa kort). Tiderna ställs in
+  per spelare under ⚙️ → *Uppspelning* (standard 3 + 2 sekunder, 1–30). Ger inga stjärnor eller presenter.
+- **Gester** på iPhone/iPad: se [Gester](#gester).
 - **Ledtråd**: N bilder (N = `hint.image.count` i DB) varav en är rätt. Bilder från samma nivå föredras.
 - **Rätt svar** → kortet vänds, röst säger beröm, automatiskt nästa kort efter ~2,6 s.
 - **Fel svar** → kortet skakar, bilden tonas ut, röst säger "Prova med ett annat ord".
 - **Nästa kort** ➡️ och **föregående kort** ⬅️ ovanför kortet. Ett kort man går tillbaka till och redan klarat ger
   inte stjärna eller present igen.
+- **Ordning** per spelare (⚙️ → *Ordning*): 🔀 slumpad eller 🔤 bokstavsordning efter ordet.
 - **Slumpning**: kort som visats många gånger under sessionen får mindre chans (vikt 1/(1+n)², se `WeightedPicker`).
   Räkningen börjar om när man byter användare, kategori, nivå eller språk.
-- **Inställningar per spelare** (⚙️): språk (sv/en), kortläge, nivå 1–5, kategorier, ljud av/på, belöning efter 1/3/5/10 rätt eller av,
-  svarsläge (Klick; Tal och Tal+klick visas men är avstängda i v1).
+- **Inställningar per spelare** (⚙️): språk (sv/en), kortläge, ordning, uppspelningstider, nivå 1–5, kategorier,
+  ljud av/på, belöning efter 1/3/5/10 rätt eller av, svarsläge (Klick, Tal, Tal + klick).
 - **Belöningar**: efter X rätt får barnet ett föremål (glass, ballong, nalle …) som sparas och visas på hyllan
   längst ned, tillsammans med stjärnor som visar hur nära nästa belöning man är.
   Under ⚙️ → *Nollställ presenter* tas spelarens presenter bort och räkningen börjar om från noll.
+
+## Gester
+
+På pekskärm (iPhone, iPad, Android) styrs kortet också med gester. Gesterna skiljs åt av tid och rörelse och
+krockar därför inte:
+
+| Gest på kortet | Gör samma sak som | Detaljer |
+|----------------|-------------------|----------|
+| Tryck | 🔄 vänd kortet | Ordet sägs när baksidan visas. Fungerar även med musklick. |
+| Svep åt vänster | ➡️ nästa kort | Minst 50 px inom 0,8 s. Kortet följer fingret. |
+| Svep åt höger | ⬅️ föregående kort | Trögt (och utan verkan) om det inte finns något föregående kort. |
+| Långt tryck (0,6 s) | ▶/■ spela upp/stoppa | En ring fylls medan fingret hålls stilla; rör sig fingret > 10 px avbryts det. |
+| Svep uppåt | 💡 visa ledtråd | En 💡 syns under kortet medan det dras uppåt. |
+| Svep nedåt | – | Döljer ledtrådarna igen. |
+
+Kortytan har `touch-action: none`, så sidan scrollas genom att dra utanför kortet (ledtrådspanelen scrollas fram
+automatiskt). Systemets meny vid långt tryck (kopiera/markera) är avstängd på kortet.
+
+## Svara med rösten
+
+Välj svarsläge under ⚙️ → *Svara med*: **Klick** (ledtrådar och skrivfält), **Tal** (bara rösten) eller
+**Tal + klick**. Med Tal eller Tal + klick finns 🎤 under kortet. Rösten fungerar i både text- och symbolläge:
+i textläge läser barnet ordet högt, i symbolläge benämner barnet bilden.
+
+**Tryck och prata – inga start- eller stoppord.** Barnet trycker på 🎤 (knappen blir röd och pulserar, och det står
+*Säg ordet!*) och säger ordet. Taligenkänningen slutar själv när barnet tystnar; efter 6 sekunder utan ord avbryts
+lyssningen. Ett nytt tryck på 🎤 avbryter. Appens egen röst stängs av innan mikrofonen startar, så att den inte hör sig själv.
+
+Efteråt visas *Jag hörde: …*, och svaret rättas som ett klick: rätt → kortet vänds och beröm; fel → *Prova igen*.
+
+**Rättning** (`SpokenAnswerMatcher`): taligenkänningen ger upp till 5 tolkningar (t.ex. "sol", "sål", "soul"),
+och svaret är rätt om någon av dem matchar kortets ord fonetiskt med `speech.max.distance` (se *Fonetisk rättning*).
+Dessutom:
+- varje ord i en mening jämförs ("det är en sol" ≈ SOL), liksom hela frasen utan mellanrum ("pann kaka" ≈ PANNKAKA),
+- siffror 0–10 läses som ord ("1" ≈ ETT / ONE),
+- ord med högst två bokstäver (IS, KO …) kräver exakt ljudlikhet.
+
+**Krav**
+
+| Krav | Detaljer |
+|------|----------|
+| Webbläsare | Chrome och Edge (dator, Android) och Safari (iPhone, iPad, Mac). **Firefox saknar taligenkänning.** På iPhone/iPad fungerar **bara Safari**: i Chrome (och andra webbläsare) på iOS startar mikrofonen men hör aldrig tal; appen säger då till att man ska använda Safari. |
+| https | Mikrofonen fungerar bara över https eller på `localhost`. På mobilen: kör via ngrok, se [Spela via ngrok](#spela-via-ngrok). |
+| Mikrofon | Webbläsaren frågar om lov första gången. Nekat? Tillåt mikrofonen i webbläsarens/telefonens inställningar. |
+| iPhone/iPad | **Diktering** måste vara på (Inställningar → Allmänt → Tangentbord → Aktivera diktering). |
+| Nätverk | Chrome skickar ljudet till Google och Safari till Apple för tolkning; det kräver internet. Tänk på att det är barnens röster. |
+
+Saknas stöd (fel webbläsare eller http) är 🎤 nedtonad med en förklaring, och i läget Tal visas klicksvaren ändå,
+så att barnet alltid kan svara.
+
+**Begränsningar.** Taligenkänning är främst tränad på vuxna och hela meningar, så små barn och enstaka ord tolkas
+sämre. Webbläsarens taligenkänning går inte att styra mot förväntade ord. Räcker precisionen inte är nästa steg att
+spela in ljudet i frontend och tolka det i backend, t.ex. med en lokal Whisper (då lämnar ljudet inte datorn, och
+kortets ord kan ges som ledning).
 
 ## Mobil och iPad
 
@@ -187,7 +249,7 @@ Bra att veta:
 
 ## Datamodell
 
-- `player` – namn, foto (bytea) eller emoji-avatar, roll (`PLAYER`/`ADMIN`), lösenordshash (admin), språk, nivå, kortläge (`TEXT`/`SYMBOL`), ljud, svarsläge, belöningsintervall
+- `player` – namn, foto (bytea) eller emoji-avatar, roll (`PLAYER`/`ADMIN`), lösenordshash (admin), språk, nivå, kortläge (`TEXT`/`SYMBOL`), ordning (`RANDOM`/`SORTED`), uppspelningstider (sekunder), ljud, svarsläge (`CLICK`/`VOICE`/`BOTH`), belöningsintervall
 - `card` – kategori, emoji/bild-URL och `photo_updated_at` (satt när foto finns)
 - `card_level` – nivåerna (1–5) ett kort ingår i; ett kort kan ha flera
 - `card_photo` – uppladdat foto per kort (egen tabell så att bilddata inte läses i onödan)
@@ -218,7 +280,7 @@ Familj och Kompisar är tomma och fylls med egna kort och foton.
 | GET | `/api/game/next?language=sv&level=1&excludeCardId=&categories=ANIMALS&categories=FRUIT` | Slumpa nästa kort (utan `categories` = alla) |
 | POST | `/api/game/next` | Som ovan men med `{language, level, excludeCardId, categories, shownCounts}`: kort som visats ofta i sessionen får mindre chans (vikt 1/(1+n)²) |
 | GET | `/api/game/cards/{id}/hint?language=sv&mode=TEXT` | Ledtråd: bilder (`mode=TEXT`) eller ord (`mode=SYMBOL`) |
-| POST | `/api/game/answer` | Rätta svar: `{playerId, cardId, language}` plus `selectedCardId`, `typedText` eller `spokenText` |
+| POST | `/api/game/answer` | Rätta svar: `{playerId, cardId, language}` plus `selectedCardId`, `typedText` eller `spokenAlternatives` (lista, högst 10; `spokenText` = ett alternativ) |
 | GET | `/api/cards` | Lista alla kort |
 | POST | `/api/cards` | Ladda in kort (**admin**), t.ex. `[{"levels":[1,2],"category":"NATURE","image":"☀️","words":{"sv":"SOL","en":"SUN"}}]` (`level` för en enda nivå fungerar också) |
 | PUT | `/api/cards/{id}` | Ändra kort (**admin**), alla fält valfria |
@@ -231,13 +293,3 @@ Familj och Kompisar är tomma och fylls med egna kort och foton.
 | POST | `/api/auth/logout` | Logga ut |
 | PUT | `/api/auth/password` | `{currentPassword, newPassword}` |
 | GET | `/api/settings` | Aktuella spelinställningar |
-
-## Förberett för tal (nästa steg)
-
-- Backend tar redan emot `spokenText` i `/api/game/answer` och rättar det fonetiskt på samma sätt som inskrivna ord
-  (matchar även enskilt ord i en fras som "en sol").
-- `frontend/src/speech.ts` har `listenOnce(language)` som returnerar taligenkänningens alternativ.
-  Det som återstår är en mikrofonknapp i `Game.tsx` för läge `VOICE`/`BOTH` som skickar alternativen som `spokenText`
-  (och att aktivera knapparna i `SettingsPanel.tsx`).
-- Taligenkänning via Web Speech API fungerar i Chrome/Edge/Safari men skickar ljud till webbläsarleverantörens tjänst.
-  Ett alternativ är att spela in ljud i frontend och transkribera i backend (t.ex. Whisper via Spring AI).

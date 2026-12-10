@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../api'
 import { pick, texts } from '../i18n'
-import { speak, stopSpeaking, vibrate } from '../speech'
+import { isSpeechRecognitionSupported, speechRecognitionProblem, listenOnce, ListenError, speak, stopSpeaking, vibrate, type Listening } from '../speech'
 import type { Card, CardMode, Category, HintOption, Player, PlayerUpdate, Reward } from '../types'
 import { AbcIcon } from './AbcIcon'
 import { CategoryIcons } from './CategoryIcons'
@@ -62,6 +62,19 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
   const [dealCount, setDealCount] = useState(0)
   /** Hur långt kortet dras i sidled under ett svep (px), för att kortet ska följa fingret. */
   const [dragX, setDragX] = useState(0)
+  /** Tal (🎤): lyssnar just nu, och vad taligenkänningen hörde senast ('' = inget hördes). */
+  const [listening, setListening] = useState(false)
+  const [heard, setHeard] = useState<string | null>(null)
+  /** Snäll återkoppling på ett talat svar, som också visas under "Jag hörde …". */
+  const [voiceFeedback, setVoiceFeedback] = useState<string | null>(null)
+  const listenRef = useRef<Listening | null>(null)
+  /**
+   * Svarssätt (inställning per barn): CLICK = ledtrådsbilder/-ord och skrivfält, VOICE = bara rösten,
+   * BOTH = båda. Stöder webbläsaren inte taligenkänning visas klicksvaren ändå, så att barnet aldrig blir utan svarssätt.
+   */
+  const voiceSupported = isSpeechRecognitionSupported()
+  const showMic = player.inputMode !== 'CLICK'
+  const showClickAnswers = player.inputMode !== 'VOICE' || !voiceSupported
   /** Hur långt kortet dras uppåt (negativt) eller nedåt under ett lodrätt svep (px). */
   const [dragY, setDragY] = useState(0)
   const swipeStart = useRef<{ x: number; y: number; t: number; horizontal: boolean | null } | null>(null)
@@ -95,6 +108,12 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
     timer.current = undefined
   }
 
+  /**
+   * Svarar barnet med rösten får det återkoppling med rösten (samma modalitet), även om ljudet är avstängt:
+   * den som pratar med appen tittar inte nödvändigtvis på skärmen.
+   */
+  const sayToVoice = useCallback((text: string) => speak(text, player.language, true), [player.language])
+
   const say = useCallback(
     (text: string) => speak(text, player.language, player.soundEnabled),
     [player.language, player.soundEnabled],
@@ -109,6 +128,8 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
     setHints(null)
     setWrongIds(new Set())
     setTyped('')
+    setHeard(null)
+    setVoiceFeedback(null)
   }
 
   /** Visar kortet på plats pos i historiken. */
@@ -267,13 +288,74 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
   }
 
   /** 💡 och svep uppåt: ledtråd går att visa om den inte redan visas och kortet inte är besvarat. */
-  const canShowHint = !!card && !hints && !solved
+  const canShowHint = showClickAnswers && !!card && !hints && !solved
 
   /** Svep nedåt: dölj ledtrådarna igen (felaktiga val glöms, så alla alternativ går att välja nästa gång). */
   const hideHint = () => {
     setHints(null)
     setWrongIds(new Set())
   }
+
+  /**
+   * 🎤 Tryck och prata: lyssnar efter ett ord (inga start-/stoppord; lyssningen slutar när barnet tystnar)
+   * och skickar alla tolkningar som svar. Ett nytt tryck medan appen lyssnar avbryter.
+   * listenOnce anropas direkt i trycket, vilket iOS kräver för mikrofonen.
+   */
+  const listen = () => {
+    if (listening) {
+      listenRef.current?.cancel()
+      return
+    }
+    if (!card || solved || busy) return
+    // Utan stöd: förklara varför i stället för att inte göra något alls.
+    const problem = speechRecognitionProblem()
+    if (problem) {
+      setError(problem === 'insecure' ? t.voiceNeedsHttps : problem === 'ios-browser' ? t.voiceUseSafari : t.voiceUnsupported)
+      return
+    }
+    setPlaying(false)
+    clearTimer()
+    setHeard(null)
+    setVoiceFeedback(null)
+    setError(null)
+    const session = listenOnce(player.language)
+    listenRef.current = session
+    setListening(true)
+    session.result
+      .then((alternatives) => {
+        if (listenRef.current !== session) return // kortet byttes medan appen lyssnade
+        if (alternatives.length === 0) {
+          console.debug('Taligenkänning utan resultat:', session.events.join(' '))
+          setHeard('')
+          sayToVoice(t.heardNothing)
+          return
+        }
+        setHeard(alternatives[0])
+        void answer({ spokenAlternatives: alternatives })
+      })
+      .catch((e) => {
+        if (listenRef.current !== session) return
+        const reason = e instanceof ListenError ? e.reason : 'failed'
+        console.debug('Taligenkänning misslyckades:', session.events.join(' '), e)
+        setError(reason === 'denied' ? t.micDenied : reason === 'unsupported' ? t.voiceUnsupported : t.voiceFailed)
+      })
+      .finally(() => {
+        if (listenRef.current === session) {
+          listenRef.current = null
+          setListening(false)
+        }
+      })
+  }
+
+  // Byts kortet (eller lämnar man spelet) medan appen lyssnar avbryts lyssningen.
+  useEffect(
+    () => () => {
+      listenRef.current?.cancel()
+      listenRef.current = null
+      setListening(false)
+    },
+    [card?.id],
+  )
 
   const togglePlaying = () => {
     clearTimer()
@@ -330,7 +412,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
   }
 
   /** Skickar ett svar: en vald ledtråd eller ett inskrivet ord. */
-  const answer = async (choice: { option?: HintOption; typedText?: string }) => {
+  const answer = async (choice: { option?: HintOption; typedText?: string; spokenAlternatives?: string[] }) => {
     if (!card || busy || solved) return
     setBusy(true)
     try {
@@ -340,24 +422,37 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
         language: player.language,
         selectedCardId: choice.option?.cardId,
         typedText: choice.typedText,
+        spokenAlternatives: choice.spokenAlternatives,
         // Redan besvarat rätt (man har gått tillbaka): räknas inte mot stjärnor och presenter.
         repeat: solvedIds.current.has(card.id),
       })
       setError(null)
       onSetProgress(result.correctSinceReward)
+      const spoken = choice.spokenAlternatives
+      const word = card.word.toLowerCase()
       if (result.correct) {
         solvedIds.current.add(card.id)
         setSolved(true)
         setFlipped(true)
+        // Talat svar: beröm med rösten som nämner ordet. Annars som tidigare.
+        const praise = spoken ? pick(t.voiceCorrectPhrases)(word) : `${pick(t.correctPhrases)} ${word}!`
+        if (spoken) setVoiceFeedback(praise)
+        const speakPraise = spoken ? sayToVoice : say
         if (result.reward) {
           const earned = result.reward
           setRewards((r) => [...r, earned])
-          say(`${pick(t.correctPhrases)} ${card.word.toLowerCase()}! ${t.rewardPhrase(earned.name)}`)
+          speakPraise(`${praise} ${t.rewardPhrase(earned.name)}`)
           timer.current = window.setTimeout(() => setReward(earned), 1200)
         } else {
-          say(`${pick(t.correctPhrases)} ${card.word.toLowerCase()}!`)
-          timer.current = window.setTimeout(() => void loadNext(), AUTO_NEXT_MS)
+          speakPraise(praise)
+          // Lite längre paus efter ett talat svar, så att den längre frasen hinner sägas klart.
+          timer.current = window.setTimeout(() => void loadNext(), spoken ? AUTO_NEXT_MS + 1200 : AUTO_NEXT_MS)
         }
+      } else if (spoken) {
+        // Talat fel svar: säg snällt vad appen hörde och uppmuntra till ett nytt försök (inget skak eller vibration).
+        const encouragement = pick(t.voiceWrongPhrases)(spoken[0].toLowerCase())
+        setVoiceFeedback(encouragement)
+        sayToVoice(encouragement)
       } else {
         const wrong = choice.option
         if (wrong) setWrongIds((s) => new Set(s).add(wrong.cardId))
@@ -556,6 +651,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
             >
               🔄
             </button>
+            {showClickAnswers && (
             <button
               className="round-btn"
               aria-label={t.hint}
@@ -568,6 +664,19 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
             >
               💡
             </button>
+            )}
+            {showMic && (
+              <button
+                className={`round-btn mic-btn ${listening ? 'listening' : ''} ${voiceSupported ? '' : 'unavailable'}`}
+                aria-label={listening ? t.stopListening : t.speakWord}
+                title={listening ? t.stopListening : t.speakWord}
+                aria-pressed={listening}
+                disabled={!listening && (solved || busy)}
+                onClick={listen}
+              >
+                🎤
+              </button>
+            )}
             {/* En knapp som växlar mellan ▶ (spela upp) och ■ (stoppa), som i en filmspelare (textvariant, inte emoji). */}
             <button
               className={`round-btn play-btn ${playing ? 'playing' : ''}`}
@@ -581,7 +690,21 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
           </div>
         )}
 
-        {card && mode === 'SYMBOL' && (
+        {/* Tal: uppmaning medan appen lyssnar, och sedan vad den hörde (så att barn och vuxna förstår svaret). */}
+        {card && showMic && (listening || heard !== null) && (
+          <p className={`heard ${listening ? 'listening' : ''}`} role="status">
+            {listening ? t.sayTheWord : heard ? (
+              <>
+                {t.iHeard}: <b>{heard}</b>
+                {voiceFeedback && <span className="voice-feedback">{voiceFeedback}</span>}
+              </>
+            ) : (
+              t.heardNothing
+            )}
+          </p>
+        )}
+
+        {card && mode === 'SYMBOL' && showClickAnswers && (
           <form className="answer-form" onSubmit={submitTyped}>
             <input
               ref={inputRef}
