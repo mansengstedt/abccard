@@ -109,9 +109,14 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
   Räkningen börjar om när man byter användare, kategori, nivå eller språk.
 - **Inställningar per spelare** (⚙️): språk (sv/en), kortläge, ordning, uppspelningstider, nivå 1–5, kategorier,
   ljud av/på, belöning efter 1/3/5/10 rätt eller av, svarsläge (Klick, Tal, Tal + klick).
-- **Belöningar**: efter X rätt får barnet ett föremål (glass, ballong, nalle …) som sparas och visas på hyllan
-  längst ned, tillsammans med stjärnor som visar hur nära nästa belöning man är.
-  Under ⚙️ → *Nollställ presenter* tas spelarens presenter bort och räkningen börjar om från noll.
+- **Belöningar och presentvärld**: efter X rätt får barnet ett föremål (glass, ballong, nalle …). Presenterna placeras
+  i en liten trädgård längst ned (*Min trädgård*), där varje present får en egen plats och flygande saker (ballong,
+  drake) hamnar högre upp; den nya presenten studsar in när presentrutan stängs. Stjärnorna ovanför visar hur nära
+  nästa present man är, och en ny stjärna poppar när den tänds. Under ⚙️ → *Nollställ presenter* tas spelarens
+  presenter bort och räkningen börjar om från noll.
+- **Ljudeffekter** (när ljudet är på): ett glatt pling vid rätt svar, ett mjukt och neutralt ljud vid fel svar
+  (aldrig ett "fel"-ljud) och en liten melodi vid en present. Syntetiseras med Web Audio (`sfx.ts`), inga ljudfiler.
+  På iPhone/iPad hörs de inte i ljudlöst läge.
 
 ## Gester
 

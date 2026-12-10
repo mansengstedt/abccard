@@ -965,3 +965,54 @@ input, select, textarea { font-size: max(16px, 1em); } /* iOS zoomar in fält me
 /* Inställningarnas fot: "Visa guiden igen" (liten) bredvid Klar */
 .settings-footer { flex-wrap: wrap; gap: 0.6rem; }
 .settings-footer .btn.small { width: auto; }
+
+/* =====================================================================
+   PRESENTVÄRLD: en liten trädgård där presenterna får egna platser
+   ===================================================================== */
+.reward-scene {
+  position: relative; width: min(92vw, 640px); height: 96px; overflow: hidden; border-radius: 18px;
+  background: linear-gradient(to bottom, #cfeeff 0%, #eaf7ff 62%, transparent 62%);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7);
+}
+.scene-ground {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 38%;
+  background: radial-gradient(120% 90% at 50% 0%, #a8e07a 0%, #7cc95a 70%, #69b84a 100%);
+}
+.scene-sun {
+  position: absolute; right: 14px; top: 8px; width: 26px; height: 26px; border-radius: 50%;
+  background: radial-gradient(circle, #fff3a0 0%, var(--sun) 70%); box-shadow: 0 0 12px rgba(255, 210, 63, 0.7);
+}
+.scene-item {
+  position: absolute; transform: translateX(-50%) scale(var(--scale, 1)); transform-origin: bottom center;
+  line-height: 1; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.15));
+}
+.scene-item .picture-emoji { font-size: 1.9rem; }
+.scene-item .picture-img { width: 2rem; height: 2rem; object-fit: contain; }
+/* Den nya presenten studsar in när presentrutan stängs */
+.scene-item.arrive { animation: arrive 0.9s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes arrive {
+  0% { transform: translate(-50%, -140%) scale(0.2); opacity: 0; }
+  60% { opacity: 1; }
+  100% { transform: translateX(-50%) scale(var(--scale, 1)); }
+}
+/* En ny stjärna poppar när den tänds */
+.star.pop { animation: star-pop 0.6s ease-out; }
+@keyframes star-pop {
+  0% { transform: scale(0.4) rotate(-30deg); }
+  60% { transform: scale(1.6) rotate(10deg); }
+  100% { transform: scale(1.15); }
+}
+@media (prefers-reduced-motion: reduce) { .scene-item.arrive, .star.pop { animation: none; } }
+/* Surfplatta: större värld */
+@media (min-width: 768px) and (min-height: 1000px) {
+  .reward-scene { height: 140px; }
+  .scene-item .picture-emoji { font-size: 2.6rem; }
+}
+/* Telefon liggande: smal värld bredvid stjärnorna */
+@media (orientation: landscape) and (max-height: 560px) {
+  .reward-scene { height: 52px; width: min(60vw, 520px); }
+  .scene-item .picture-emoji { font-size: 1.2rem; }
+  .scene-sun { width: 16px; height: 16px; top: 4px; }
+}
+/* Små telefoner: lite lägre */
+@media (max-width: 380px) { .reward-scene { height: 80px; } .scene-item .picture-emoji { font-size: 1.6rem; } }

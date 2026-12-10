@@ -3,6 +3,7 @@ import { api, ApiError } from '../api'
 import { pick, texts } from '../i18n'
 import { letterSound, speakAndWait, isSpeechRecognitionSupported, speechRecognitionProblem, listenOnce, ListenError, speak, stopSpeaking, vibrate, type Listening } from '../speech'
 import type { Card, CardMode, Category, HintOption, Player, PlayerUpdate, Reward } from '../types'
+import { playCorrect, playReward, playWrong } from '../sfx'
 import { AbcIcon } from './AbcIcon'
 import { CategoryIcons } from './CategoryIcons'
 import { LevelStairs } from './LevelStairs'
@@ -59,6 +60,8 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
   const [busy, setBusy] = useState(false)
   const [reward, setReward] = useState<Reward | null>(null)
   const [rewards, setRewards] = useState<Reward[]>([])
+  /** Presenten som just kom till presentvärlden (studsar in när presentrutan stängs). */
+  const [arrivedId, setArrivedId] = useState<number | null>(null)
   const [showSettings, setShowSettings] = useState(false)
   const [typed, setTyped] = useState('')
   /** Uppspelning (▶): korten visas och vänds automatiskt, utan svar, stjärnor eller presenter. */
@@ -573,6 +576,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
       const word = card.word.toLowerCase()
       if (result.correct) {
         solvedIds.current.add(card.id)
+        playCorrect(player.soundEnabled)
         setSolved(true)
         setFlipped(true)
         // Talat svar: beröm med rösten som nämner ordet. Annars som tidigare.
@@ -582,6 +586,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
         if (result.reward) {
           const earned = result.reward
           setRewards((r) => [...r, earned])
+          playReward(player.soundEnabled)
           speakPraise(`${praise} ${t.rewardPhrase(earned.name)}`)
           timer.current = window.setTimeout(() => setReward(earned), 1200)
         } else {
@@ -593,6 +598,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
         // Talat fel svar: säg snällt vad appen hörde och uppmuntra till ett nytt försök (inget skak eller vibration).
         // Efter två fel: tipsa om första bokstavens ljud, och visa ledtråd med två alternativ om klick är påslaget.
         wrongTries.current += 1
+        playWrong(player.soundEnabled)
         const easier = wrongTries.current >= EASIER_AFTER_WRONG
         const startsWith = easier ? ` ${t.voiceStartsWith(letterSound([...card.word][0] ?? '', player.language))}` : ''
         const encouragement = pick(t.voiceWrongPhrases)(spoken[0].toLowerCase()) + startsWith
@@ -602,6 +608,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
       } else {
         const wrong = choice.option
         wrongTries.current += 1
+        playWrong(player.soundEnabled)
         const nowWrong = wrong ? new Set(wrongIds).add(wrong.cardId) : wrongIds
         if (wrongTries.current >= EASIER_AFTER_WRONG && showClickAnswers) {
           if (hints) setHints(easierHints(hints, card.id, nowWrong))
@@ -648,6 +655,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
   }
 
   const closeReward = () => {
+    if (reward) setArrivedId(reward.id)
     setReward(null)
     void loadNext()
   }
@@ -917,6 +925,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
         rewards={rewards}
         progress={player.correctSinceReward}
         goal={player.rewardEvery}
+        arrivedId={arrivedId}
       />
 
       {reward && <RewardOverlay reward={reward} title={t.rewardTitle} buttonText={t.keep} onClose={closeReward} />}
