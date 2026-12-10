@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../api'
 import { pick, texts } from '../i18n'
-import { isSpeechRecognitionSupported, speechRecognitionProblem, listenOnce, ListenError, speak, stopSpeaking, vibrate, type Listening } from '../speech'
+import { letterSound, speakAndWait, isSpeechRecognitionSupported, speechRecognitionProblem, listenOnce, ListenError, speak, stopSpeaking, vibrate, type Listening } from '../speech'
 import type { Card, CardMode, Category, HintOption, Player, PlayerUpdate, Reward } from '../types'
 import { AbcIcon } from './AbcIcon'
 import { CategoryIcons } from './CategoryIcons'
@@ -17,6 +17,13 @@ const AUTO_NEXT_MS = 2600
 /** Så många kort bakåt man kan gå. */
 const HISTORY_MAX = 50
 const SHAKE_MS = 600
+/** Så länge utan tryck innan appen påminner med rösten (högst två gånger per kort). */
+const IDLE_MS = 12000
+/** Efter så många fel svar på samma kort blir det lättare: ledtråd med bara två alternativ. */
+const EASIER_AFTER_WRONG = 2
+/** Var guiden (första gången) är visad, per spelare i den här webbläsaren. */
+const guideKey = (playerId: number) => `abccard.guide.${playerId}`
+const isTouchDevice = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0)
 /** Svep: minsta sträcka i sidled (px) och högsta tid (ms) för att räknas som ett svep och inte ett tryck eller en scroll. */
 const SWIPE_MIN_PX = 50
 const SWIPE_MAX_MS = 800
@@ -122,7 +129,11 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
   // Sträng som beroende, så att ett nytt kort bara hämtas när urvalet faktiskt ändras.
   const categoryKey = player.categories.join(',')
 
+  /** Fel svar på det här kortet; efter EASIER_AFTER_WRONG blir det lättare (se answer och showHint). */
+  const wrongTries = useRef(0)
+
   const resetCardState = () => {
+    wrongTries.current = 0
     setFlipped(false)
     setSolved(false)
     setHints(null)
@@ -357,6 +368,135 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
     [card?.id],
   )
 
+  // ---- Ljuda: bokstävernas ljud och hela ordet bokstav för bokstav ----
+  const [litLetter, setLitLetter] = useState<number | null>(null)
+  /** Räknas upp för varje ny ljudning; en pågående ljudning slutar när numret ändras (nytt kort, ny ljudning). */
+  const soundRun = useRef(0)
+
+  /** Tryck på en bokstav: bokstavens ljud ("sss"), inte dess namn. */
+  const sayLetter = (letter: string, index: number) => {
+    if (listening) return
+    setPlaying(false)
+    clearTimer()
+    const run = ++soundRun.current
+    setLitLetter(index)
+    say(letterSound(letter, player.language))
+    window.setTimeout(() => {
+      if (soundRun.current === run) setLitLetter(null)
+    }, 700)
+  }
+
+  /** 🔊 på kortet: ljuda ordet S–O–L (varje bokstav lyser när den ljudas) och säg sedan hela ordet. */
+  const soundOut = async () => {
+    if (!card || listening) return
+    setPlaying(false)
+    clearTimer()
+    stopSpeaking()
+    const run = ++soundRun.current
+    const word = card.word
+    const letters = [...word]
+    for (let i = 0; i < letters.length; i++) {
+      if (soundRun.current !== run) return
+      setLitLetter(i)
+      await speakAndWait(letterSound(letters[i], player.language), player.language, player.soundEnabled, 1500)
+    }
+    if (soundRun.current !== run) return
+    setLitLetter(null)
+    await speakAndWait(word.toLowerCase(), player.language, player.soundEnabled)
+  }
+
+  // Nytt kort: en pågående ljudning avbryts.
+  useEffect(() => {
+    soundRun.current++
+    setLitLetter(null)
+  }, [card?.id])
+
+  // ---- Guide första gången och påminnelser när barnet är stilla ----
+  const guideSteps = useMemo(
+    () => [
+      { target: 'card', text: t.guideFlip },
+      ...(isTouchDevice ? [{ target: 'card', text: t.guideSwipe }] : []),
+      { target: 'card', text: t.guideLetters },
+      ...(showClickAnswers ? [{ target: 'hint', text: t.guideHint }] : []),
+      ...(showMic && voiceSupported ? [{ target: 'mic', text: t.guideMic }] : []),
+      { target: 'play', text: t.guidePlay },
+    ],
+    [t, showClickAnswers, showMic, voiceSupported],
+  )
+  const [guideStep, setGuideStep] = useState<number | null>(null)
+  /** Vad som pulserar för att visa var barnet ska trycka: guidens steg eller en påminnelse. */
+  const [nudge, setNudge] = useState<string | null>(null)
+
+  // Första gången spelaren spelar i den här webbläsaren: starta guiden när första kortet syns.
+  const guideChecked = useRef(false)
+  useEffect(() => {
+    if (!card || guideChecked.current) return
+    guideChecked.current = true
+    let seen = true
+    try {
+      seen = localStorage.getItem(guideKey(player.id)) === 'done'
+    } catch {
+      /* t.ex. privat läge: visa guiden */
+      seen = false
+    }
+    if (!seen) setGuideStep(0)
+  }, [card, player.id])
+
+  // Varje steg i guiden sägs med rösten (iPhone/iPad: först efter barnets första tryck).
+  useEffect(() => {
+    if (guideStep !== null) say(guideSteps[guideStep]?.text ?? '')
+  }, [guideStep, guideSteps, say])
+
+  const finishGuide = () => {
+    setGuideStep(null)
+    stopSpeaking()
+    try {
+      localStorage.setItem(guideKey(player.id), 'done')
+    } catch {
+      /* gäller då bara den här gången */
+    }
+  }
+
+  const nextGuideStep = () => {
+    if (guideStep === null) return
+    if (guideStep + 1 >= guideSteps.length) finishGuide()
+    else setGuideStep(guideStep + 1)
+  }
+
+  // Påminnelse med rösten om barnet inte rört skärmen på IDLE_MS (högst två gånger per kort).
+  const lastActivity = useRef(Date.now())
+  const nudgesForCard = useRef(0)
+  useEffect(() => {
+    const mark = () => {
+      lastActivity.current = Date.now()
+    }
+    window.addEventListener('pointerdown', mark)
+    window.addEventListener('keydown', mark)
+    return () => {
+      window.removeEventListener('pointerdown', mark)
+      window.removeEventListener('keydown', mark)
+    }
+  }, [])
+  useEffect(() => {
+    nudgesForCard.current = 0
+    lastActivity.current = Date.now()
+  }, [card?.id])
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (!card || playing || solved || listening || busy || guideStep !== null || reward || showSettings) return
+      if (Date.now() - lastActivity.current < IDLE_MS || nudgesForCard.current >= 2) return
+      nudgesForCard.current += 1
+      lastActivity.current = Date.now()
+      const target = showMic && voiceSupported ? 'mic' : showClickAnswers && !hints ? 'hint' : 'card'
+      say(target === 'mic' ? t.idleMic : target === 'hint' ? t.idleHint : t.idleFlip)
+      setNudge(target)
+      window.setTimeout(() => setNudge(null), 3500)
+    }, 1000)
+    return () => window.clearInterval(id)
+  }, [card, playing, solved, listening, busy, guideStep, reward, showSettings, showMic, voiceSupported, showClickAnswers, hints, say, t])
+
+  const highlight = guideStep !== null ? guideSteps[guideStep]?.target : nudge
+
   const togglePlaying = () => {
     clearTimer()
     stopSpeaking()
@@ -405,7 +545,8 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
     // (ordet i TEXT-läge, symbolen i SYMBOL-läge) medan ledtråden visas.
     setFlipped(false)
     try {
-      setHints(await api.hint(card.id, player.language, mode))
+      const options = await api.hint(card.id, player.language, mode)
+      setHints(wrongTries.current >= EASIER_AFTER_WRONG ? easierHints(options, card.id, wrongIds) : options)
     } catch {
       setError(t.error)
     }
@@ -450,11 +591,22 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
         }
       } else if (spoken) {
         // Talat fel svar: säg snällt vad appen hörde och uppmuntra till ett nytt försök (inget skak eller vibration).
-        const encouragement = pick(t.voiceWrongPhrases)(spoken[0].toLowerCase())
+        // Efter två fel: tipsa om första bokstavens ljud, och visa ledtråd med två alternativ om klick är påslaget.
+        wrongTries.current += 1
+        const easier = wrongTries.current >= EASIER_AFTER_WRONG
+        const startsWith = easier ? ` ${t.voiceStartsWith(letterSound([...card.word][0] ?? '', player.language))}` : ''
+        const encouragement = pick(t.voiceWrongPhrases)(spoken[0].toLowerCase()) + startsWith
         setVoiceFeedback(encouragement)
         sayToVoice(encouragement)
+        if (easier && showClickAnswers && !hints) void showHint()
       } else {
         const wrong = choice.option
+        wrongTries.current += 1
+        const nowWrong = wrong ? new Set(wrongIds).add(wrong.cardId) : wrongIds
+        if (wrongTries.current >= EASIER_AFTER_WRONG && showClickAnswers) {
+          if (hints) setHints(easierHints(hints, card.id, nowWrong))
+          else void showHint()
+        }
         if (wrong) setWrongIds((s) => new Set(s).add(wrong.cardId))
         setShake(true)
         window.setTimeout(() => setShake(false), SHAKE_MS)
@@ -501,7 +653,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
   }
 
   return (
-    <div className={`game mode-${mode.toLowerCase()} ${hints ? 'has-hints' : ''}`}>
+    <div className={`game mode-${mode.toLowerCase()} ${hints ? 'has-hints' : ''}`} data-highlight={highlight ?? undefined}>
       <header className="topbar">
         <button className="player-chip" onClick={onExit} title={t.changePlayer}>
           <PlayerAvatar player={player} size={44} version={photoVersion} />
@@ -584,6 +736,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
              */
             <div
               className={`play-stack ${dragX || dragY ? 'dragging' : ''}`}
+              data-guide="card"
               onTouchStart={onTouchStart}
               onTouchMove={onTouchMove}
               onTouchEnd={onTouchEnd}
@@ -611,7 +764,17 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
                 }
               >
               <div key={dealCount} className="deal">
-                <WordCard card={card} mode={mode} flipped={flipped} shake={shake} celebrate={solved} />
+                <WordCard
+                  card={card}
+                  mode={mode}
+                  flipped={flipped}
+                  shake={shake}
+                  celebrate={solved}
+                  litLetter={litLetter}
+                  onLetter={sayLetter}
+                  onSoundOut={() => void soundOut()}
+                  soundOutLabel={t.soundOut}
+                />
               </div>
               </div>
               {/* Under ett svep uppåt syns en 💡 under kortet, som "dras upp" tillsammans med kortet. */}
@@ -654,6 +817,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
             {showClickAnswers && (
             <button
               className="round-btn"
+              data-guide="hint"
               aria-label={t.hint}
               title={t.hint}
               disabled={!canShowHint}
@@ -668,6 +832,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
             {showMic && (
               <button
                 className={`round-btn mic-btn ${listening ? 'listening' : ''} ${voiceSupported ? '' : 'unavailable'}`}
+                data-guide="mic"
                 aria-label={listening ? t.stopListening : t.speakWord}
                 title={listening ? t.stopListening : t.speakWord}
                 aria-pressed={listening}
@@ -680,6 +845,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
             {/* En knapp som växlar mellan ▶ (spela upp) och ■ (stoppa), som i en filmspelare (textvariant, inte emoji). */}
             <button
               className={`round-btn play-btn ${playing ? 'playing' : ''}`}
+              data-guide="play"
               aria-label={playing ? t.stop : t.play}
               title={playing ? t.stop : t.play}
               aria-pressed={playing}
@@ -754,6 +920,23 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
       />
 
       {reward && <RewardOverlay reward={reward} title={t.rewardTitle} buttonText={t.keep} onClose={closeReward} />}
+      {guideStep !== null && (
+        <div className="guide-bubble" role="dialog" aria-live="polite">
+          <span className="guide-hand" aria-hidden>
+            👆
+          </span>
+          <p>{guideSteps[guideStep]?.text}</p>
+          <div className="guide-actions">
+            <button className="btn small" onClick={finishGuide}>
+              {t.guideSkip}
+            </button>
+            <button className="btn primary small" onClick={nextGuideStep}>
+              {guideStep + 1 >= guideSteps.length ? t.guideDone : t.guideNext}
+            </button>
+          </div>
+        </div>
+      )}
+
       {showSettings && (
         <SettingsPanel
           t={t}
@@ -766,9 +949,19 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
           }}
           rewardCount={rewards.length}
           onResetRewards={() => void resetRewards()}
+          onShowGuide={() => {
+            setShowSettings(false)
+            setGuideStep(0)
+          }}
           onClose={() => setShowSettings(false)}
         />
       )}
     </div>
   )
+}
+
+/** Lättare ledtråd: bara rätt alternativ och ett fel (som inte redan valts). */
+function easierHints(options: HintOption[], correctId: number, wrong: Set<number>): HintOption[] {
+  const other = options.find((o) => o.cardId !== correctId && !wrong.has(o.cardId))
+  return options.filter((o) => o.cardId === correctId || o === other)
 }

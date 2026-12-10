@@ -66,6 +66,16 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
   Det egna namnkortet kommer upp dubbelt så ofta vid slumpad ordning. Välj kategorin för en runda med syskonens
   namn; i textläge blir ledtrådarna syskonens foton. Administratörer får inget kort. Spelarkorten syns i
   kortadministrationen men ändras via spelaren, och kategorin tar inte emot vanliga kort.
+- **Ljuda** 🔊: ett tryck på en bokstav säger bokstavens *ljud* ("sss", inte "ess"); 🔊 i kortets hörn ljudar hela
+  ordet S–O–L medan bokstäverna lyser i tur och ordning, och säger sedan ordet. Ljuden är närmevärden från talsyntesen
+  (`LETTER_SOUNDS` i `speech.ts`), med dubbla konsonanter (mmm, sss) och en kort vokal efter P, T, K.
+- **Guide första gången**: första gången ett barn spelar i en webbläsare visar och säger appen steg för steg vad man
+  kan göra (vända, svepa, ljuda, ledtråd, mikrofon, spela upp), och det som ska tryckas på pulserar. ⚙️ → *Visa guiden
+  igen*. Rör barnet inte skärmen på 12 sekunder påminner appen med rösten (högst två gånger per kort).
+- **Anpassad svårighet**: efter två fel svar på samma kort blir det lättare – ledtråden visar bara rätt alternativ och
+  ett fel, och vid tal säger appen vilket ljud ordet börjar med. Varje barns rätt och fel per kort sparas
+  (`card_progress`): missade ord kommer oftare, ord som barnet kan mer sällan (faktor `(1 + fel) / (1 + rätt/2)`,
+  0,4–3, se `GameService.progressFactor`).
 - **Nivå** visas överst i spelet som en trappa med fem steg; aktuell nivå är ifylld med siffran i steget.
   **Ett kort kan ingå i flera nivåer** (t.ex. 1, 2 och 3), vilket väljs i kortadministrationen.
 - **Kortadministration** (inloggad administratör → *🃏 Kort*): korten sorteras på kategori, nivå och ord
@@ -111,6 +121,7 @@ krockar därför inte:
 | Gest på kortet | Gör samma sak som | Detaljer |
 |----------------|-------------------|----------|
 | Tryck | 🔄 vänd kortet | Ordet sägs när baksidan visas. Fungerar även med musklick. |
+| Tryck på en bokstav | – | Säger bokstavens ljud ("sss") och vänder inte kortet. |
 | Svep åt vänster | ➡️ nästa kort | Minst 50 px inom 0,8 s. Kortet följer fingret. |
 | Svep åt höger | ⬅️ föregående kort | Trögt (och utan verkan) om det inte finns något föregående kort. |
 | Långt tryck (0,6 s) | ▶/■ spela upp/stoppa | En ring fylls medan fingret hålls stilla; rör sig fingret > 10 px avbryts det. |
