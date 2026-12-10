@@ -13,6 +13,9 @@ import lombok.Setter;
 @NoArgsConstructor
 public class Category {
 
+    /** Kategorin för spelarkort (ett kort per barn, se PlayerCardService). */
+    public static final String PLAYERS = "PLAYERS";
+
     public static final String OTHER = "OTHER";
 
     @Id

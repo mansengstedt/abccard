@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../api'
 import type { Texts } from '../i18n'
 import type { AdminCard, Category } from '../types'
+import { PLAYERS_CATEGORY } from '../types'
 import { Picture } from './Picture'
 
 interface Props {
@@ -20,7 +21,9 @@ export function CardForm({ t, card, categories, defaultCategory, defaultLevel, o
   const [sv, setSv] = useState(card?.words.sv ?? '')
   const [en, setEn] = useState(card?.words.en ?? '')
   const [levels, setLevels] = useState<number[]>(card?.levels ?? [defaultLevel])
-  const [category, setCategory] = useState(card?.category ?? (defaultCategory || 'OTHER'))
+  const [category, setCategory] = useState(
+    card?.category ?? (defaultCategory && defaultCategory !== PLAYERS_CATEGORY ? defaultCategory : 'OTHER'),
+  )
   const [emoji, setEmoji] = useState(card?.emoji ?? '🖼️')
   const [photo, setPhoto] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
@@ -118,7 +121,7 @@ export function CardForm({ t, card, categories, defaultCategory, defaultLevel, o
         <label className="field">
           <span>{t.category}</span>
           <select value={category} onChange={(e) => setCategory(e.target.value)}>
-            {categories.map((c) => (
+            {categories.filter((c) => c.code !== PLAYERS_CATEGORY).map((c) => (
               <option key={c.code} value={c.code}>
                 {c.icon} {c.name}
               </option>

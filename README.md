@@ -58,8 +58,14 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
   ta bort sig själv. Barnen behöver aldrig logga in. *＋ Ny spelare* är en liten knapp bredvid *Vem ska spela?*.
 - **Kategorier** med symboler: 🐾 Djur, 🌳 Natur, 🍽️ Mat, 🍎 Frukt, 🥕 Grönsaker, 🏠 Hemföremål, 🤖 Maskiner,
   🚗 Fordon, 🧸 Leksaker, 🔢 Siffror (NOLL–TIO), 🚩 Flaggor (de nordiska länderna), 👨‍👩‍👧 Familj, 👫 Kompisar,
-  🖐️ Kroppsdelar, 🧚 Sagofigurer, 🎨 Färger, 👕 Kläder, 🔷 Former, ✨ Övrigt. Under ⚙️ → *Kategorier* väljer spelaren en eller flera
+  🖐️ Kroppsdelar, 🧚 Sagofigurer, 🎨 Färger, 👕 Kläder, 🔷 Former, ✨ Övrigt och 🧒 Speldeltagare (se nedan). Under ⚙️ → *Kategorier* väljer spelaren en eller flera
   kategorier, eller *Alla* (default). Valda kategorier visas som symboler överst i spelet.
+- **Speldeltagare** 🧒: varje barn får automatiskt ett kort med sitt namn (versaler, samma ord på svenska och engelska)
+  och sitt foto eller sin figur, på alla nivåer 1–5. Korten följer spelarna: ny spelare → nytt kort, byte av namn,
+  figur eller foto → kortet ändras, spelaren tas bort → kortet försvinner (`card.player_id`, `PlayerCardService`).
+  Det egna namnkortet kommer upp dubbelt så ofta vid slumpad ordning. Välj kategorin för en runda med syskonens
+  namn; i textläge blir ledtrådarna syskonens foton. Administratörer får inget kort. Spelarkorten syns i
+  kortadministrationen men ändras via spelaren, och kategorin tar inte emot vanliga kort.
 - **Nivå** visas överst i spelet som en trappa med fem steg; aktuell nivå är ifylld med siffran i steget.
   **Ett kort kan ingå i flera nivåer** (t.ex. 1, 2 och 3), vilket väljs i kortadministrationen.
 - **Kortadministration** (inloggad administratör → *🃏 Kort*): korten sorteras på kategori, nivå och ord

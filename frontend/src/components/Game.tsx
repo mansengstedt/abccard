@@ -155,7 +155,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
     setBusy(true)
     try {
       const selected = categoryKey ? categoryKey.split(',') : []
-      const next = await api.nextCard(player.language, player.level, cardRef.current?.id, selected, shownCounts.current, order)
+      const next = await api.nextCard(player.language, player.level, cardRef.current?.id, selected, shownCounts.current, order, player.id)
       shownCounts.current[next.id] = (shownCounts.current[next.id] ?? 0) + 1
       const history = [...historyRef.current, next].slice(-HISTORY_MAX)
       historyRef.current = history
@@ -171,7 +171,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
       resetCardState()
       setBusy(false)
     }
-  }, [player.language, player.level, categoryKey, order, t])
+  }, [player.language, player.level, player.id, categoryKey, order, t])
 
   const goBack = () => {
     setPlaying(false)

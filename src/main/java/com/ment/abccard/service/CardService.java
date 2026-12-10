@@ -40,9 +40,9 @@ public class CardService {
     }
 
     public CardAdminDto update(Long id, CardUpdateRequest req) {
-        Card card = get(id);
+        Card card = getEditable(id);
         if (req.levels() != null) card.replaceLevels(req.levels());
-        if (req.category() != null) card.setCategory(categories.get(req.category()));
+        if (req.category() != null) card.setCategory(nonPlayerCategory(req.category()));
         if (req.image() != null) card.setImage(req.image().trim());
         if (req.words() != null) {
             req.words().forEach((language, word) -> {
@@ -58,7 +58,7 @@ public class CardService {
     }
 
     public void delete(Long id) {
-        cards.delete(get(id));
+        cards.delete(getEditable(id));
     }
 
     /** Koppla ett foto till kortet. Fotot visas i stället för emojin, både på baksidan och som ledtråd. */
@@ -69,14 +69,14 @@ public class CardService {
         if (contentType == null || !contentType.startsWith("image/")) {
             throw new IllegalArgumentException("Fotot måste vara en bild");
         }
-        Card card = get(id);
+        Card card = getEditable(id);
         photos.save(new CardPhoto(card.getId(), photo, contentType));
         card.setPhotoUpdatedAt(Instant.now());
         return CardAdminDto.from(card);
     }
 
     public CardAdminDto deletePhoto(Long id) {
-        Card card = get(id);
+        Card card = getEditable(id);
         photos.deleteById(card.getId());
         card.setPhotoUpdatedAt(null);
         return CardAdminDto.from(card);
@@ -90,7 +90,7 @@ public class CardService {
     private CardAdminDto create(CardImportRequest req) {
         Card card = new Card();
         card.replaceLevels(req.effectiveLevels());
-        card.setCategory(categories.get(req.category()));
+        card.setCategory(nonPlayerCategory(req.category()));
         card.setImage(req.image().trim());
         for (Map.Entry<String, String> e : req.words().entrySet()) {
             if (e.getValue() != null && !e.getValue().isBlank()) {
@@ -101,6 +101,24 @@ public class CardService {
             throw new IllegalArgumentException("Kortet måste ha minst ett ord");
         }
         return CardAdminDto.from(cards.save(card));
+    }
+
+    /** Spelarkort ändras via spelaren (namn, figur, foto), inte i kortadministrationen. */
+    private Card getEditable(Long id) {
+        Card card = get(id);
+        if (card.isPlayerCard()) {
+            throw new ConflictException("Kortet hör till en spelare. Ändra spelarens namn eller bild i stället.");
+        }
+        return card;
+    }
+
+    /** Kategorin Speldeltagare fylls automatiskt med spelarkort och tar inte emot vanliga kort. */
+    private com.ment.abccard.domain.Category nonPlayerCategory(String code) {
+        com.ment.abccard.domain.Category category = categories.get(code);
+        if (com.ment.abccard.domain.Category.PLAYERS.equals(category.getCode())) {
+            throw new IllegalArgumentException("Kategorin Speldeltagare fylls automatiskt med spelarna");
+        }
+        return category;
     }
 
     private Card get(Long id) {

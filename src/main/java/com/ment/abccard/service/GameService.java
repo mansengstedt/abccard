@@ -81,6 +81,19 @@ public class GameService {
     @Transactional(readOnly = true)
     public CardDto nextCard(String language, int level, Long excludeCardId, Collection<String> categories,
                             Map<Long, Integer> shownCounts, CardOrder order) {
+        return nextCard(language, level, excludeCardId, categories, shownCounts, order, null);
+    }
+
+    /** Spelarens eget namnkort (kategorin Speldeltagare) får så mycket större chans vid slumpning. */
+    static final double OWN_CARD_FACTOR = 2.0;
+
+    /**
+     * Som ovan; med {@code playerId} får spelarens eget namnkort större chans ({@link #OWN_CARD_FACTOR})
+     * vid slumpad ordning.
+     */
+    @Transactional(readOnly = true)
+    public CardDto nextCard(String language, int level, Long excludeCardId, Collection<String> categories,
+                            Map<Long, Integer> shownCounts, CardOrder order, Long playerId) {
         List<CardText> candidates = categories == null || categories.isEmpty()
                 ? cardTexts.findByLanguageAndLevel(language, level)
                 : cardTexts.findByLanguageAndLevelAndCategories(language, level,
@@ -96,7 +109,8 @@ public class GameService {
             candidates = candidates.stream().filter(t -> !t.getCard().getId().equals(excludeCardId)).toList();
         }
         return CardDto.from(WeightedPicker.pick(candidates, t -> t.getCard().getId(), shownCounts,
-                ThreadLocalRandom.current()));
+                ThreadLocalRandom.current(),
+                t -> playerId != null && playerId.equals(t.getCard().getPlayerId()) ? OWN_CARD_FACTOR : 1.0));
     }
 
     static CardText nextInOrder(List<CardText> candidates, Long currentCardId, String language) {

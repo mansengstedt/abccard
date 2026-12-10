@@ -16,6 +16,7 @@ import java.util.Map;
  * @param categories    kategorikoder; tom/null = alla
  * @param shownCounts   kort-id → antal gånger kortet visats i sessionen; ju fler, desto mindre chans
  * @param order         RANDOM (standard om null) eller SORTED (nästa kort i bokstavsordning efter excludeCardId)
+ * @param playerId      spelaren som spelar; dess eget namnkort får större chans vid slumpad ordning
  */
 public record NextCardRequest(
         @NotNull @Pattern(regexp = "sv|en") String language,
@@ -23,5 +24,6 @@ public record NextCardRequest(
         Long excludeCardId,
         List<String> categories,
         Map<Long, Integer> shownCounts,
-        CardOrder order) {
+        CardOrder order,
+        Long playerId) {
 }

@@ -12,9 +12,10 @@ import java.util.TreeMap;
  * @param image    bilden som visas (foto-URL om foto finns, annars emoji)
  * @param emoji    reservbild (emoji eller URL) när inget foto finns
  * @param hasPhoto om ett foto är uppladdat
+ * @param playerId spelaren för ett spelarkort (ändras via spelaren), annars null
  */
 public record CardAdminDto(Long id, List<Integer> levels, String category, String image, String emoji, boolean hasPhoto,
-                           Map<String, String> words) {
+                           Map<String, String> words, Long playerId) {
 
     public static CardAdminDto from(Card c) {
         Map<String, String> words = new TreeMap<>();
@@ -22,6 +23,6 @@ public record CardAdminDto(Long id, List<Integer> levels, String category, Strin
             words.put(t.getLanguage(), t.getWord());
         }
         return new CardAdminDto(c.getId(), c.getLevels().stream().sorted().toList(), c.getCategory().getCode(),
-                c.displayImage(), c.getImage(), c.hasPhoto(), words);
+                c.displayImage(), c.getImage(), c.hasPhoto(), words, c.getPlayerId());
     }
 }

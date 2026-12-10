@@ -4,7 +4,7 @@ import type { Texts } from '../i18n'
 import type { AdminCard, Category, Language } from '../types'
 import { CardForm } from './CardForm'
 import { Picture } from './Picture'
-import { confirmUpper } from '../ui'
+import { alertUpper, confirmUpper } from '../ui'
 
 interface Props {
   t: Texts
@@ -79,7 +79,11 @@ export function AdminCards({ t, language, categories, onBack }: Props) {
 
   const renderCard = (c: AdminCard) => (
     <div key={c.id} className="admin-card">
-      <button className="admin-card-main" onClick={() => setEditing(c)} title={t.editCard}>
+      <button
+        className={`admin-card-main ${c.playerId != null ? 'player-card' : ''}`}
+        onClick={() => (c.playerId != null ? alertUpper(t.playerCardInfo) : setEditing(c))}
+        title={c.playerId != null ? t.playerCardInfo : t.editCard}
+      >
         <Picture value={c.image} alt={c.words[language]} className="admin-card-picture" />
         <span className="admin-card-word">{c.words[language] ?? '–'}</span>
         <span className="admin-card-word en">{c.words[language === 'sv' ? 'en' : 'sv'] ?? '–'}</span>
@@ -88,11 +92,14 @@ export function AdminCards({ t, language, categories, onBack }: Props) {
           {' · '}
           {t.level} {c.levels.join(', ')}
           {c.hasPhoto && ' · 📷'}
+          {c.playerId != null && ' · 🧒'}
         </span>
       </button>
-      <button className="delete-badge" aria-label={t.deletePlayer} onClick={() => void remove(c)}>
-        ✕
-      </button>
+      {c.playerId == null && (
+        <button className="delete-badge" aria-label={t.deletePlayer} onClick={() => void remove(c)}>
+          ✕
+        </button>
+      )}
     </div>
   )
 

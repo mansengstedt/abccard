@@ -26,6 +26,6 @@ final class TestData {
     }
 
     static CardAdminDto card(long id, String sv, String en) {
-        return new CardAdminDto(id, List.of(1, 2), "NATURE", "☀️", "☀️", false, Map.of("sv", sv, "en", en));
+        return new CardAdminDto(id, List.of(1, 2), "NATURE", "☀️", "☀️", false, Map.of("sv", sv, "en", en), null);
     }
 }

@@ -101,7 +101,9 @@ export const api = {
     categories: string[] = [],
     shownCounts: Record<number, number> = {},
     order: CardOrder = 'RANDOM',
-  ) => request<Card>('/game/next', json('POST', { language, level, excludeCardId, categories, shownCounts, order })),
+    /** Spelaren som spelar: dess eget namnkort kommer upp oftare. */
+    playerId?: number,
+  ) => request<Card>('/game/next', json('POST', { language, level, excludeCardId, categories, shownCounts, order, playerId })),
   hint: (cardId: number, language: Language, mode: CardMode) =>
     request<HintOption[]>(`/game/cards/${cardId}/hint?language=${language}&mode=${mode}`),
   answer: (body: {
