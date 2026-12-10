@@ -190,8 +190,8 @@ ABCCARD_ADMIN_PASSWORD='ett-starkt-lösenord' ./mvnw spring-boot:run -Dspring-bo
 # 2. Frontend
 cd frontend && npm run dev
 
-# 3. Tunnel till frontenden – kör från projektroten, där ngrok-policy.yml ligger
-ngrok http 5173 --url https://<din-domän>.ngrok-free.dev --traffic-policy-file ngrok-policy.yml
+# 3. Tunnel till frontenden – kör från projektroten
+ngrok http 5173 --url https://<din-domän>.ngrok-free.dev --traffic-policy-file ngrok/ngrok-policy.yml
 ```
 
 Engångsinställning innan första tunneln:
@@ -203,7 +203,8 @@ Engångsinställning innan första tunneln:
    ```
 3. Hämta din fasta dev-domän (dashboard → *Domains*) och använd den i `--url`. Då får spelet samma adress
    varje gång. Utan `--url` får tunneln en adress som ngrok väljer.
-4. Skapa `ngrok-policy.yml` i projektroten med ett lösenord framför hela appen (filen ignoreras av git):
+4. Skapa `ngrok/ngrok-policy.yml` med ett lösenord framför hela appen. Mappen `ngrok/` är till för allt
+   ngrok-relaterat (policy, loggar, anteckningar) och undantas av git:
    ```yaml
    on_http_request:
      - actions:
@@ -219,7 +220,7 @@ Engångsinställning innan första tunneln:
    - Fler rader under `credentials` ger fler inloggningar (högst 10), t.ex. en egen för mor- och farföräldrar.
 
 ngrok skriver ut `Forwarding https://<din-domän>.ngrok-free.dev -> http://localhost:5173`. Öppna adressen,
-skriv användarnamn och lösenord från `ngrok-policy.yml` i webbläsarens inloggningsruta och välj sedan spelare
+skriv användarnamn och lösenord från `ngrok/ngrok-policy.yml` i webbläsarens inloggningsruta och välj sedan spelare
 som vanligt. Stäng tunneln med Ctrl+C.
 
 Det som gör att det fungerar:
@@ -262,6 +263,127 @@ Bra att veta:
 En **bild** (`card.image`, `reward.image`) är antingen en emoji eller en URL/sökväg, t.ex. `/images/sol.png`.
 Ett uppladdat foto (`card_photo`) går före `card.image`. 76 kort i 14 kategorier och 12 belöningar seedas av Liquibase;
 Familj och Kompisar är tomma och fylls med egna kort och foton.
+
+## Flytta kort med data mellan db-instanser
+
+Kortdata kommer dels från migreringsskripten, dels från kort som lagts till eller ändrats i appen
+(🃏 *Kort*). Så här flyttas **alla** kort – med aktuella ord, symboler, nivåer, kategorier och foton – till en
+annan PostgreSQL-instans, utan att man är beroende av vilka kort migreringsskripten råkar innehålla.
+
+### Vad som flyttas
+
+| Tabell | Innehåll |
+|--------|----------|
+| `category` | Kategorier: kod, namn (sv/en), ikon, sorteringsordning |
+| `card` | Kortet: symbol (`image`), kategori, när fotot senast byttes |
+| `card_text` | Ordet, en rad per språk (`sv`/`en`) |
+| `card_level` | Nivåerna (1–5), en rad per nivå |
+| `card_photo` | Uppladdat foto (bytea) som visas i stället för symbolen |
+
+Spelare, presenter (`reward`, `player_reward`) och inställningar (`game_setting`) flyttas **inte**; presenter och
+inställningar skapas av migreringarna, spelare i appen och administratören automatiskt vid start.
+
+### Varför inte bara hoppa över migreringsskripten?
+
+Schema och kortdata ligger i samma Liquibase-filer (t.ex. skapar `006-categories.sql` tabellen `category` och fyller
+den). Därför får Liquibase skapa allt som vanligt i den nya databasen, och därefter byts kortdatan ut mot exporten.
+
+### Steg för steg
+
+**1. Exportera från den nuvarande databasen** (i projektroten, med databasen igång via `docker compose up -d`):
+
+```bash
+docker compose exec -T pgvector pg_dump -U myuser -d mydatabase \
+  --data-only --no-owner \
+  -t category -t card -t card_text -t card_level -t card_photo \
+  > kortdata.sql
+```
+
+- `pg_dump` körs inne i databascontainern (tjänsten `pgvector` i `compose.yaml`); `-T` behövs för att
+  omdirigeringen `> kortdata.sql` ska fungera.
+- `--data-only`: bara rader, inget schema (det skapar Liquibase). `--no-owner`: inga ägarbyten, så att filen kan
+  läsas in med en annan databasanvändare.
+- `-t` väljer tabellerna. Raderna skrivs som `COPY`-satser i en ordning som respekterar främmande nycklar
+  (kategorier före kort, kort före ord, nivåer och foton). Foton blir hex-text, så filen kan bli några MB.
+- Utan Docker: `pg_dump -h localhost -p 15432 -U myuser -d mydatabase --data-only --no-owner -t … > kortdata.sql`.
+- Kontrollera exporten: `grep -c '' kortdata.sql` (antal rader) och att filen innehåller `COPY public.card`.
+
+**2. Skapa schemat i den nya databasen.** Starta appen (**samma version** som exporten gjordes från) en gång mot
+den nya instansen, t.ex. med profilen `postgresql` och `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`:
+
+```bash
+DB_URL=jdbc:postgresql://<värd>:5432/<databas> DB_USERNAME=<användare> DB_PASSWORD=<lösenord> \
+  ./mvnw spring-boot:run -Dspring-boot.run.profiles=postgresql
+```
+
+Liquibase skapar då tabellerna och lägger in standardkorten. Stoppa appen när den har startat.
+
+**3. Töm korttabellerna i den nya databasen:**
+
+```bash
+psql -h <värd> -p 5432 -U <användare> -d <databas> \
+  -c "truncate card_photo, card_level, card_text, card, category restart identity cascade;"
+```
+
+`cascade` tömmer även `player_category` (spelarnas valda kategorier). I en ny databas spelar det ingen roll; i en
+databas med spelare får de *Alla kategorier* igen.
+
+**4. Importera exporten:**
+
+```bash
+psql -h <värd> -p 5432 -U <användare> -d <databas> -v ON_ERROR_STOP=1 -f kortdata.sql
+```
+
+Kör den nya databasen också i Docker: `docker compose exec -T <tjänst> psql -U <användare> -d <databas> < kortdata.sql`.
+`ON_ERROR_STOP=1` gör att importen avbryts vid första fel i stället för att fortsätta halvvägs.
+
+**5. Ställ fram id-räknarna.** Korten behåller sina ursprungliga id, så räknarna för `id` måste flyttas förbi
+högsta id; annars krockar nästa kort som skapas i appen:
+
+```bash
+psql -h <värd> -p 5432 -U <användare> -d <databas> <<'SQL'
+select setval(pg_get_serial_sequence('category',  'id'), (select max(id) from category));
+select setval(pg_get_serial_sequence('card',      'id'), (select max(id) from card));
+select setval(pg_get_serial_sequence('card_text', 'id'), (select max(id) from card_text));
+SQL
+```
+
+(`pg_dump` kan ta med räknarnas värden själv, men det är inte säkert för identity-kolumner när tabeller väljs med
+`-t`; raderna ovan skadar inte.)
+
+**6. Kontrollera och starta.** Antalet kort ska vara detsamma i båda databaserna:
+
+```sql
+select count(*) from card;
+```
+
+Alla kort med ord, nivåer och foto:
+
+```sql
+select c.id,
+       cat.code                                        as kategori,
+       c.image                                         as symbol,
+       max(t.word) filter (where t.language = 'sv')    as ord_sv,
+       max(t.word) filter (where t.language = 'en')    as ord_en,
+       (select string_agg(l.level::text, ',' order by l.level)
+          from card_level l where l.card_id = c.id)    as nivåer,
+       exists(select 1 from card_photo p where p.card_id = c.id) as har_foto
+from card c
+join category cat on cat.id = c.category_id
+left join card_text t on t.card_id = c.id
+group by c.id, cat.code, cat.sort_order, c.image
+order by cat.sort_order, ord_sv;
+```
+
+Starta sedan appen som vanligt.
+
+### Bra att veta
+
+- **Nya kortmigreringar efter flytten**: Liquibase kör inte om redan körda skript, men ett *nytt* skript med kort
+  (t.ex. `018-….sql`) körs i båda databaserna. Har samma kort redan lagts in för hand i källan och följt med
+  exporten blir det dubbletter. Lägg därför in nya kort antingen via migreringsskript eller via appen, inte båda.
+- **Läsbart format utan foton**: `GET /api/cards` ger alla kort som JSON (ord, symbol, kategori, nivåer) och
+  `POST /api/cards` (inloggad administratör) läser in sådana kort med nya id. Foton följer inte med den vägen.
 
 ## REST-API
 
