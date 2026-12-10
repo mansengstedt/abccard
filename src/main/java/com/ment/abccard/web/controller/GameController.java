@@ -37,7 +37,7 @@ public class GameController {
     @PostMapping("/next")
     public CardDto next(@Valid @RequestBody NextCardRequest request) {
         return service.nextCard(request.language(), request.level(), request.excludeCardId(), request.categories(),
-                request.shownCounts(), request.order());
+                request.shownCounts(), request.order(), request.playerId());
     }
 
     @GetMapping("/cards/{cardId}/hint")

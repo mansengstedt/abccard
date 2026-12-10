@@ -3,10 +3,12 @@ package com.ment.abccard.service;
 import com.ment.abccard.domain.Card;
 import com.ment.abccard.domain.CardMode;
 import com.ment.abccard.domain.CardOrder;
+import com.ment.abccard.domain.CardProgress;
 import com.ment.abccard.domain.CardText;
 import com.ment.abccard.domain.Player;
 import com.ment.abccard.domain.PlayerReward;
 import com.ment.abccard.domain.Reward;
+import com.ment.abccard.repository.CardProgressRepository;
 import com.ment.abccard.repository.CardTextRepository;
 import com.ment.abccard.repository.PlayerRepository;
 import com.ment.abccard.repository.PlayerRewardRepository;
@@ -43,9 +45,12 @@ public class GameService {
     private final PlayerRewardRepository playerRewards;
     private final SettingsService settings;
     private final AccessGuard access;
+    private final CardProgressRepository progress;
 
     public GameService(CardTextRepository cardTexts, PlayerRepository players, RewardRepository rewards,
-                       PlayerRewardRepository playerRewards, SettingsService settings, AccessGuard access) {
+                       PlayerRewardRepository playerRewards, SettingsService settings, AccessGuard access,
+                       CardProgressRepository progress) {
+        this.progress = progress;
         this.access = access;
         this.cardTexts = cardTexts;
         this.players = players;
@@ -81,6 +86,32 @@ public class GameService {
     @Transactional(readOnly = true)
     public CardDto nextCard(String language, int level, Long excludeCardId, Collection<String> categories,
                             Map<Long, Integer> shownCounts, CardOrder order) {
+        return nextCard(language, level, excludeCardId, categories, shownCounts, order, null);
+    }
+
+    /** Spelarens eget namnkort (kategorin Speldeltagare) får så mycket större chans vid slumpning. */
+    static final double OWN_CARD_FACTOR = 2.0;
+
+    /**
+     * Hur mycket oftare (eller mer sällan) ett kort ska komma, utifrån barnets svar: {@code (1 + fel) / (1 + rätt/2)},
+     * begränsat till 0,4–3. Nytt kort: 1. Två missar: 3 (kommer tillbaka oftare). Fyra rätt utan fel: 0,4 (kan ordet).
+     */
+    static double progressFactor(CardProgress p) {
+        if (p == null) {
+            return 1.0;
+        }
+        double factor = (1.0 + p.getWrong()) / (1.0 + 0.5 * p.getCorrect());
+        return Math.max(0.4, Math.min(3.0, factor));
+    }
+
+    /**
+     * Som ovan; med {@code playerId} får spelarens eget namnkort större chans ({@link #OWN_CARD_FACTOR}), och
+     * kort som barnet missat kommer oftare medan kort som barnet kan kommer mer sällan ({@link #progressFactor}).
+     * Gäller slumpad ordning.
+     */
+    @Transactional(readOnly = true)
+    public CardDto nextCard(String language, int level, Long excludeCardId, Collection<String> categories,
+                            Map<Long, Integer> shownCounts, CardOrder order, Long playerId) {
         List<CardText> candidates = categories == null || categories.isEmpty()
                 ? cardTexts.findByLanguageAndLevel(language, level)
                 : cardTexts.findByLanguageAndLevelAndCategories(language, level,
@@ -95,8 +126,13 @@ public class GameService {
         if (excludeCardId != null && candidates.size() > 1) {
             candidates = candidates.stream().filter(t -> !t.getCard().getId().equals(excludeCardId)).toList();
         }
+        Map<Long, CardProgress> stats = playerId == null ? Map.of()
+                : progress.findByPlayerId(playerId).stream()
+                .collect(java.util.stream.Collectors.toMap(CardProgress::getCardId, p -> p));
         return CardDto.from(WeightedPicker.pick(candidates, t -> t.getCard().getId(), shownCounts,
-                ThreadLocalRandom.current()));
+                ThreadLocalRandom.current(),
+                t -> progressFactor(stats.get(t.getCard().getId()))
+                        * (playerId != null && playerId.equals(t.getCard().getPlayerId()) ? OWN_CARD_FACTOR : 1.0)));
     }
 
     static CardText nextInOrder(List<CardText> candidates, Long currentCardId, String language) {
@@ -194,6 +230,11 @@ public class GameService {
         Player player = players.findById(req.playerId())
                 .orElseThrow(() -> new NotFoundException("Användare " + req.playerId() + " finns inte"));
         access.requireCanActAs(player);
+
+        CardProgress cardProgress = progress.findByPlayerIdAndCardId(player.getId(), req.cardId())
+                .orElseGet(() -> new CardProgress(player.getId(), req.cardId()));
+        cardProgress.record(correct);
+        progress.save(cardProgress);
 
         RewardDto earned = null;
         // Ett kort man gått tillbaka till och redan klarat räknas inte igen, så att samma present inte kan tjänas två gånger.

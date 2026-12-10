@@ -919,3 +919,100 @@ input, select, textarea { font-size: max(16px, 1em); } /* iOS zoomar in fält me
 .mic-btn.unavailable { opacity: 0.45; filter: grayscale(1); }
 /* Snäll återkoppling på talat svar, under "Jag hörde …" */
 .voice-feedback { display: block; margin-top: 0.2rem; font-size: 1rem; font-weight: 700; color: var(--muted); }
+
+/* =====================================================================
+   LJUDA: tryckbara bokstäver, den bokstav som ljudas lyser, 🔊 på kortet
+   ===================================================================== */
+.letter { transition: transform 0.15s ease-out, text-shadow 0.15s ease-out; }
+.letter.tappable { cursor: pointer; }
+.letter.lit { transform: translateY(-8%) scale(1.25); text-shadow: 0 0 0.25em rgba(255, 210, 63, 0.9); }
+.sound-out-btn {
+  position: absolute; top: 8px; right: 8px; width: 46px; height: 46px; border-radius: 50%;
+  border: 0; background: #fff3c4; font-size: 1.4rem; box-shadow: var(--shadow); cursor: pointer;
+}
+.sound-out-btn:active { transform: scale(0.92); }
+@media (prefers-reduced-motion: reduce) { .letter { transition: none; } }
+
+/* =====================================================================
+   GUIDE FÖRSTA GÅNGEN OCH PÅMINNELSER: det barnet ska trycka på pulserar
+   ===================================================================== */
+.game[data-highlight='card'] [data-guide='card'],
+.game[data-highlight='hint'] [data-guide='hint'],
+.game[data-highlight='mic'] [data-guide='mic'],
+.game[data-highlight='play'] [data-guide='play'] {
+  animation: guide-pulse 1.2s ease-in-out infinite; border-radius: var(--radius);
+}
+.game[data-highlight='hint'] [data-guide='hint'],
+.game[data-highlight='mic'] [data-guide='mic'],
+.game[data-highlight='play'] [data-guide='play'] { border-radius: 50%; }
+@keyframes guide-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 170, 0, 0); }
+  50% { box-shadow: 0 0 0 10px rgba(255, 170, 0, 0.45); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game[data-highlight] [data-guide] { animation: none; outline: 4px solid rgba(255, 170, 0, 0.8); }
+}
+.guide-bubble {
+  position: fixed; left: 50%; bottom: max(1rem, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40;
+  width: min(92vw, 520px); padding: 1rem 1.1rem; border-radius: 20px; background: white; box-shadow: var(--shadow);
+  border: 3px solid var(--sun); display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 0.8rem; align-items: center;
+}
+.guide-bubble p { margin: 0; font-size: 1.15rem; font-weight: 800; }
+.guide-hand { font-size: 2.2rem; animation: guide-hand 1s ease-in-out infinite; }
+@keyframes guide-hand { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .guide-hand { animation: none; } }
+.guide-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 0.6rem; }
+/* Inställningarnas fot: "Visa guiden igen" (liten) bredvid Klar */
+.settings-footer { flex-wrap: wrap; gap: 0.6rem; }
+.settings-footer .btn.small { width: auto; }
+
+/* =====================================================================
+   PRESENTVÄRLD: en liten trädgård där presenterna får egna platser
+   ===================================================================== */
+.reward-scene {
+  position: relative; width: min(92vw, 640px); height: 96px; overflow: hidden; border-radius: 18px;
+  background: linear-gradient(to bottom, #cfeeff 0%, #eaf7ff 62%, transparent 62%);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7);
+}
+.scene-ground {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 38%;
+  background: radial-gradient(120% 90% at 50% 0%, #a8e07a 0%, #7cc95a 70%, #69b84a 100%);
+}
+.scene-sun {
+  position: absolute; right: 14px; top: 8px; width: 26px; height: 26px; border-radius: 50%;
+  background: radial-gradient(circle, #fff3a0 0%, var(--sun) 70%); box-shadow: 0 0 12px rgba(255, 210, 63, 0.7);
+}
+.scene-item {
+  position: absolute; transform: translateX(-50%) scale(var(--scale, 1)); transform-origin: bottom center;
+  line-height: 1; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.15));
+}
+.scene-item .picture-emoji { font-size: 1.9rem; }
+.scene-item .picture-img { width: 2rem; height: 2rem; object-fit: contain; }
+/* Den nya presenten studsar in när presentrutan stängs */
+.scene-item.arrive { animation: arrive 0.9s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes arrive {
+  0% { transform: translate(-50%, -140%) scale(0.2); opacity: 0; }
+  60% { opacity: 1; }
+  100% { transform: translateX(-50%) scale(var(--scale, 1)); }
+}
+/* En ny stjärna poppar när den tänds */
+.star.pop { animation: star-pop 0.6s ease-out; }
+@keyframes star-pop {
+  0% { transform: scale(0.4) rotate(-30deg); }
+  60% { transform: scale(1.6) rotate(10deg); }
+  100% { transform: scale(1.15); }
+}
+@media (prefers-reduced-motion: reduce) { .scene-item.arrive, .star.pop { animation: none; } }
+/* Surfplatta: större värld */
+@media (min-width: 768px) and (min-height: 1000px) {
+  .reward-scene { height: 140px; }
+  .scene-item .picture-emoji { font-size: 2.6rem; }
+}
+/* Telefon liggande: smal värld bredvid stjärnorna */
+@media (orientation: landscape) and (max-height: 560px) {
+  .reward-scene { height: 52px; width: min(60vw, 520px); }
+  .scene-item .picture-emoji { font-size: 1.2rem; }
+  .scene-sun { width: 16px; height: 16px; top: 4px; }
+}
+/* Små telefoner: lite lägre */
+@media (max-width: 380px) { .reward-scene { height: 80px; } .scene-item .picture-emoji { font-size: 1.6rem; } }

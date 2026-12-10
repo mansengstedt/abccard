@@ -58,8 +58,24 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
   ta bort sig själv. Barnen behöver aldrig logga in. *＋ Ny spelare* är en liten knapp bredvid *Vem ska spela?*.
 - **Kategorier** med symboler: 🐾 Djur, 🌳 Natur, 🍽️ Mat, 🍎 Frukt, 🥕 Grönsaker, 🏠 Hemföremål, 🤖 Maskiner,
   🚗 Fordon, 🧸 Leksaker, 🔢 Siffror (NOLL–TIO), 🚩 Flaggor (de nordiska länderna), 👨‍👩‍👧 Familj, 👫 Kompisar,
-  🖐️ Kroppsdelar, 🧚 Sagofigurer, 🎨 Färger, 👕 Kläder, 🔷 Former, ✨ Övrigt. Under ⚙️ → *Kategorier* väljer spelaren en eller flera
+  🖐️ Kroppsdelar, 🧚 Sagofigurer, 🎨 Färger, 👕 Kläder, 🔷 Former, ✨ Övrigt och 🧒 Speldeltagare (se nedan). Under ⚙️ → *Kategorier* väljer spelaren en eller flera
   kategorier, eller *Alla* (default). Valda kategorier visas som symboler överst i spelet.
+- **Speldeltagare** 🧒: varje barn får automatiskt ett kort med sitt namn (versaler, samma ord på svenska och engelska)
+  och sitt foto eller sin figur, på alla nivåer 1–5. Korten följer spelarna: ny spelare → nytt kort, byte av namn,
+  figur eller foto → kortet ändras, spelaren tas bort → kortet försvinner (`card.player_id`, `PlayerCardService`).
+  Det egna namnkortet kommer upp dubbelt så ofta vid slumpad ordning. Välj kategorin för en runda med syskonens
+  namn; i textläge blir ledtrådarna syskonens foton. Administratörer får inget kort. Spelarkorten syns i
+  kortadministrationen men ändras via spelaren, och kategorin tar inte emot vanliga kort.
+- **Ljuda** 🔊: ett tryck på en bokstav säger bokstavens *ljud* ("sss", inte "ess"); 🔊 i kortets hörn ljudar hela
+  ordet S–O–L medan bokstäverna lyser i tur och ordning, och säger sedan ordet. Ljuden är närmevärden från talsyntesen
+  (`LETTER_SOUNDS` i `speech.ts`), med dubbla konsonanter (mmm, sss) och en kort vokal efter P, T, K.
+- **Guide första gången**: första gången ett barn spelar i en webbläsare visar och säger appen steg för steg vad man
+  kan göra (vända, svepa, ljuda, ledtråd, mikrofon, spela upp), och det som ska tryckas på pulserar. ⚙️ → *Visa guiden
+  igen*. Rör barnet inte skärmen på 12 sekunder påminner appen med rösten (högst två gånger per kort).
+- **Anpassad svårighet**: efter två fel svar på samma kort blir det lättare – ledtråden visar bara rätt alternativ och
+  ett fel, och vid tal säger appen vilket ljud ordet börjar med. Varje barns rätt och fel per kort sparas
+  (`card_progress`): missade ord kommer oftare, ord som barnet kan mer sällan (faktor `(1 + fel) / (1 + rätt/2)`,
+  0,4–3, se `GameService.progressFactor`).
 - **Nivå** visas överst i spelet som en trappa med fem steg; aktuell nivå är ifylld med siffran i steget.
   **Ett kort kan ingå i flera nivåer** (t.ex. 1, 2 och 3), vilket väljs i kortadministrationen.
 - **Kortadministration** (inloggad administratör → *🃏 Kort*): korten sorteras på kategori, nivå och ord
@@ -93,9 +109,14 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
   Räkningen börjar om när man byter användare, kategori, nivå eller språk.
 - **Inställningar per spelare** (⚙️): språk (sv/en), kortläge, ordning, uppspelningstider, nivå 1–5, kategorier,
   ljud av/på, belöning efter 1/3/5/10 rätt eller av, svarsläge (Klick, Tal, Tal + klick).
-- **Belöningar**: efter X rätt får barnet ett föremål (glass, ballong, nalle …) som sparas och visas på hyllan
-  längst ned, tillsammans med stjärnor som visar hur nära nästa belöning man är.
-  Under ⚙️ → *Nollställ presenter* tas spelarens presenter bort och räkningen börjar om från noll.
+- **Belöningar och presentvärld**: efter X rätt får barnet ett föremål (glass, ballong, nalle …). Presenterna placeras
+  i en liten trädgård längst ned (*Min trädgård*), där varje present får en egen plats och flygande saker (ballong,
+  drake) hamnar högre upp; den nya presenten studsar in när presentrutan stängs. Stjärnorna ovanför visar hur nära
+  nästa present man är, och en ny stjärna poppar när den tänds. Under ⚙️ → *Nollställ presenter* tas spelarens
+  presenter bort och räkningen börjar om från noll.
+- **Ljudeffekter** (när ljudet är på): ett glatt pling vid rätt svar, ett mjukt och neutralt ljud vid fel svar
+  (aldrig ett "fel"-ljud) och en liten melodi vid en present. Syntetiseras med Web Audio (`sfx.ts`), inga ljudfiler.
+  På iPhone/iPad hörs de inte i ljudlöst läge.
 
 ## Gester
 
@@ -105,6 +126,7 @@ krockar därför inte:
 | Gest på kortet | Gör samma sak som | Detaljer |
 |----------------|-------------------|----------|
 | Tryck | 🔄 vänd kortet | Ordet sägs när baksidan visas. Fungerar även med musklick. |
+| Tryck på en bokstav | – | Säger bokstavens ljud ("sss") och vänder inte kortet. |
 | Svep åt vänster | ➡️ nästa kort | Minst 50 px inom 0,8 s. Kortet följer fingret. |
 | Svep åt höger | ⬅️ föregående kort | Trögt (och utan verkan) om det inte finns något föregående kort. |
 | Långt tryck (0,6 s) | ▶/■ spela upp/stoppa | En ring fylls medan fingret hålls stilla; rör sig fingret > 10 px avbryts det. |

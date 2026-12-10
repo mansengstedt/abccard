@@ -44,6 +44,13 @@ public class Card {
     @Column(name = "photo_updated_at")
     private Instant photoUpdatedAt;
 
+    /**
+     * Satt för ett spelarkort (kategorin Speldeltagare): kortet visar spelarens namn och foto och hålls i synk med
+     * spelaren av PlayerCardService. Ett spelarkort ändras inte i kortadministrationen.
+     */
+    @Column(name = "player_id", unique = true)
+    private Long playerId;
+
     @OneToMany(mappedBy = "card", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<CardText> texts = new ArrayList<>();
 
@@ -74,9 +81,20 @@ public class Card {
         return photoUpdatedAt != null;
     }
 
-    /** Bilden som visas i spelet: uppladdat foto om det finns, annars emoji/URL. */
+    public boolean isPlayerCard() {
+        return playerId != null;
+    }
+
+    /**
+     * Bilden som visas i spelet: uppladdat foto om det finns, annars emoji/URL. Ett spelarkort visar spelarens
+     * foto (photoUpdatedAt är då tidpunkten då spelarens foto senast ändrades och bryter webbläsarens cache).
+     */
     public String displayImage() {
-        return hasPhoto() ? "/api/cards/" + id + "/photo?v=" + photoUpdatedAt.toEpochMilli() : image;
+        if (!hasPhoto()) {
+            return image;
+        }
+        String base = isPlayerCard() ? "/api/players/" + playerId : "/api/cards/" + id;
+        return base + "/photo?v=" + photoUpdatedAt.toEpochMilli();
     }
 
     public void putText(String language, String word) {

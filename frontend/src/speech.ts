@@ -123,6 +123,59 @@ export function speak(text: string, language: Language, enabled: boolean, overri
 }
 
 /**
+ * Läser upp texten och väntar tills den är klar (eller högst maxMs). Med ljudet av väntar den en kort stund,
+ * så att t.ex. ljudandet av ett ord ändå visas bokstav för bokstav.
+ */
+export function speakAndWait(text: string, language: Language, enabled: boolean, maxMs = 3000): Promise<void> {
+  return new Promise((resolve) => {
+    if (!enabled || !supported()) {
+      window.setTimeout(resolve, 650)
+      return
+    }
+    const settings = loadVoiceSettings(language)
+    const voice = voiceFor(language, settings)
+    const utterance = new SpeechSynthesisUtterance(text)
+    utterance.lang = voice?.lang ?? LOCALES[language]
+    if (voice) utterance.voice = voice
+    utterance.rate = settings.rate
+    utterance.pitch = settings.pitch
+    let done = false
+    const finish = () => {
+      if (done) return
+      done = true
+      window.clearTimeout(timer)
+      resolve()
+    }
+    const timer = window.setTimeout(finish, maxMs)
+    utterance.onend = finish
+    utterance.onerror = finish
+    window.speechSynthesis.speak(utterance)
+  })
+}
+
+/**
+ * Bokstavens LJUD (inte namnet): "sss" för S, "mmm" för M, vokalerna som de låter.
+ * Talsyntesen är gjord för ord, så ljuden är närmevärden: långa konsonanter skrivs dubbelt och tonlösa
+ * klusiler (P, T, K) får en kort vokal efter sig, annars hörs de inte. Justera här om något låter fel.
+ */
+const LETTER_SOUNDS: Record<Language, Record<string, string>> = {
+  sv: {
+    A: 'a', B: 'bö', C: 'sss', D: 'dö', E: 'e', F: 'fff', G: 'gö', H: 'hö', I: 'i', J: 'jjj', K: 'kö', L: 'lll',
+    M: 'mmm', N: 'nnn', O: 'o', P: 'pö', Q: 'kö', R: 'rrr', S: 'sss', T: 'tö', U: 'u', V: 'vvv', W: 'vvv',
+    X: 'ks', Y: 'y', Z: 'sss', Å: 'å', Ä: 'ä', Ö: 'ö',
+  },
+  en: {
+    A: 'ah', B: 'buh', C: 'kuh', D: 'duh', E: 'eh', F: 'fff', G: 'guh', H: 'huh', I: 'ih', J: 'juh', K: 'kuh',
+    L: 'lll', M: 'mmm', N: 'nnn', O: 'oh', P: 'puh', Q: 'kwuh', R: 'rrr', S: 'sss', T: 'tuh', U: 'uh', V: 'vvv',
+    W: 'wuh', X: 'ks', Y: 'yuh', Z: 'zzz',
+  },
+}
+
+export function letterSound(letter: string, language: Language): string {
+  return LETTER_SOUNDS[language][letter.toUpperCase()] ?? letter
+}
+
+/**
  * iOS/iPadOS (Safari och appar på hemskärmen) spelar bara upp tal som startats i en användarhändelse.
  * Berömmet sägs först när svaret kommit från servern, alltså utanför klicket. Ett tyst yttrande vid
  * första trycket "låser upp" talsyntesen för resten av sessionen.

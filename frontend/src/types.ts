@@ -91,6 +91,8 @@ export interface AdminCard {
   emoji: string
   hasPhoto: boolean
   words: Partial<Record<Language, string>>
+  /** Satt för ett spelarkort (kategorin Speldeltagare); kortet ändras via spelarens namn och bild. */
+  playerId: number | null
 }
 
 export interface CardInput {
@@ -99,3 +101,6 @@ export interface CardInput {
   image: string
   words: Partial<Record<Language, string>>
 }
+
+/** Kategorin med spelarkort, ett per barn; fylls automatiskt och tar inte emot vanliga kort. */
+export const PLAYERS_CATEGORY = 'PLAYERS'

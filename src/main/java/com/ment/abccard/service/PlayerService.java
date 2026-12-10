@@ -25,9 +25,11 @@ public class PlayerService {
     private final SettingsService settings;
     private final AccessGuard access;
     private final CategoryService categories;
+    private final PlayerCardService playerCards;
 
     public PlayerService(PlayerRepository players, PlayerRewardRepository playerRewards, SettingsService settings,
-                         AccessGuard access, CategoryService categories) {
+                         AccessGuard access, CategoryService categories, PlayerCardService playerCards) {
+        this.playerCards = playerCards;
         this.players = players;
         this.playerRewards = playerRewards;
         this.settings = settings;
@@ -50,7 +52,9 @@ public class PlayerService {
         p.setAvatar(avatar);
         p.setRewardEvery(settings.defaultRewardEvery());
         setPhoto(p, photo, photoContentType);
-        return PlayerDto.from(players.save(p));
+        Player saved = players.save(p);
+        playerCards.sync(saved, true);
+        return PlayerDto.from(saved);
     }
 
     public PlayerDto update(Long id, PlayerSettingsRequest req) {
@@ -58,6 +62,7 @@ public class PlayerService {
         access.requireCanActAs(p);
         if (req.name() != null) p.setName(req.name().trim());
         if (req.avatar() != null) p.setAvatar(req.avatar());
+        if (req.name() != null || req.avatar() != null) playerCards.sync(p, false);
         if (req.language() != null) p.setLanguage(req.language());
         if (req.level() != null) p.setLevel(req.level());
         if (req.soundEnabled() != null) p.setSoundEnabled(req.soundEnabled());
@@ -89,6 +94,7 @@ public class PlayerService {
         Player p = get(id);
         access.requireCanActAs(p);
         setPhoto(p, photo, contentType);
+        playerCards.sync(p, true);
         return PlayerDto.from(p);
     }
 
@@ -97,6 +103,7 @@ public class PlayerService {
         Player p = get(id);
         access.requireCanActAs(p);
         p.clearPhoto();
+        playerCards.sync(p, true);
         return PlayerDto.from(p);
     }
 

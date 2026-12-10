@@ -19,6 +19,8 @@ interface Props {
   rewardCount: number
   onResetRewards: () => void
   onClose: () => void
+  /** Visa guiden för första gången igen. */
+  onShowGuide: () => void
 }
 
 /**
@@ -70,7 +72,7 @@ function NameField({ t, name, onSave }: { t: Texts; name: string; onSave: (name:
 
 const voiceSupported = isSpeechRecognitionSupported()
 
-export function SettingsPanel({ t, player, categories, onChange, onChangePicture, rewardCount, onResetRewards, onClose }: Props) {
+export function SettingsPanel({ t, player, categories, onChange, onChangePicture, rewardCount, onResetRewards, onClose, onShowGuide }: Props) {
   return (
     <div className="overlay" onClick={onClose}>
       <div className="panel settings" onClick={(e) => e.stopPropagation()}>
@@ -278,6 +280,9 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
         </div>
 
         <div className="settings-footer">
+          <button className="btn small" onClick={onShowGuide}>
+            👆 {t.showGuide}
+          </button>
           <button className="btn primary" onClick={onClose}>
             {t.done}
           </button>

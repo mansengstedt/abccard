@@ -67,7 +67,7 @@ class GameControllerTest {
 
     @Test
     void nextCardWithShownCounts() throws Exception {
-        when(service.nextCard(eq("sv"), eq(2), eq(1L), eq(List.of("NATURE")), any(), any())).thenReturn(SOL);
+        when(service.nextCard(eq("sv"), eq(2), eq(1L), eq(List.of("NATURE")), any(), any(), any())).thenReturn(SOL);
 
         mvc.perform(post("/api/game/next").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -78,16 +78,27 @@ class GameControllerTest {
                 .andExpect(jsonPath("$.id").value(1));
 
         verify(service).nextCard(eq("sv"), eq(2), eq(1L), eq(List.of("NATURE")),
-                eq(Map.of(1L, 3, 7L, 1)), isNull());
+                eq(Map.of(1L, 3, 7L, 1)), isNull(), isNull());
     }
 
     @Test
     void nextCardInSortedOrder() throws Exception {
-        when(service.nextCard(eq("sv"), eq(1), eq(1L), isNull(), isNull(), eq(CardOrder.SORTED))).thenReturn(SOL);
+        when(service.nextCard(eq("sv"), eq(1), eq(1L), isNull(), isNull(), eq(CardOrder.SORTED), isNull())).thenReturn(SOL);
 
         mvc.perform(post("/api/game/next").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"language\":\"sv\",\"level\":1,\"excludeCardId\":1,\"order\":\"SORTED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.word").value("SOL"));
+    }
+
+    @Test
+    void nextCardPassesPlayerId() throws Exception {
+        when(service.nextCard(eq("sv"), eq(1), isNull(), isNull(), isNull(), isNull(), eq(4L))).thenReturn(SOL);
+
+        mvc.perform(post("/api/game/next").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"language\":\"sv\",\"level\":1,\"playerId\":4}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.word").value("SOL"));
     }
@@ -109,7 +120,7 @@ class GameControllerTest {
 
     @Test
     void noCardsIsNotFound() throws Exception {
-        when(service.nextCard(eq("sv"), eq(5), isNull(), isNull(), isNull(), isNull()))
+        when(service.nextCard(eq("sv"), eq(5), isNull(), isNull(), isNull(), isNull(), isNull()))
                 .thenThrow(new NotFoundException("Det finns inga kort för språk sv och nivå 5"));
 
         mvc.perform(post("/api/game/next").with(csrf())
