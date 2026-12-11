@@ -111,8 +111,13 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
 - **Inställningar per spelare** (⚙️): språk (sv/en), kortläge, ordning, uppspelningstider, nivå 1–5, kategorier,
   ljud av/på, belöning efter 1/3/5/10 rätt eller av, svarsläge (Klick, Tal, Tal + klick).
 - **Belöningar och presentvärld**: efter X rätt får barnet ett föremål (glass, ballong, nalle …). Presenterna placeras
-  i en liten trädgård längst ned (*Min trädgård*), där varje present får en egen plats och flygande saker (ballong,
-  drake) hamnar högre upp; den nya presenten studsar in när presentrutan stängs. Stjärnorna ovanför visar hur nära
+  i barnets egen värld längst ned (*Min värld*), som barnet väljer under ⚙️ → *Presentvärld*: 🌳 trädgården,
+  🐠 havet (bubblor och en fisk), 🚀 rymden (stjärnor, planet och en raket), 🏰 slottet i solnedgång eller
+  🌴 djungeln med en papegoja. Varje present får en egen plats och flygande saker (ballong,
+  drake) hamnar högre upp; den nya presenten studsar in när presentrutan stängs. Världen lever: moln driver, en fågel
+  flyger förbi och varje present rör sig efter sin sort (ballongen guppar, draken vajar, nyckelpigan kryper,
+  enhörningen skuttar). Ett tryck på en present får den att skutta, visar namnet (GLASS) och appen säger det; ett
+  tryck på världen öppnar den i helskärm. Med reducerad rörelse står allt stilla. Stjärnorna ovanför visar hur nära
   nästa present man är, och en ny stjärna poppar när den tänds. Under ⚙️ → *Nollställ presenter* tas spelarens
   presenter bort och räkningen börjar om från noll.
 - **Ljudeffekter** (när ljudet är på): ett glatt pling vid rätt svar, ett mjukt och neutralt ljud vid fel svar
@@ -273,7 +278,7 @@ Bra att veta:
 
 ## Datamodell
 
-- `player` – namn, foto (bytea) eller emoji-avatar, roll (`PLAYER`/`ADMIN`), lösenordshash (admin), språk, nivå, kortläge (`TEXT`/`SYMBOL`), ordning (`RANDOM`/`SORTED`), uppspelningstider (sekunder), ljud, svarsläge (`CLICK`/`VOICE`/`BOTH`), belöningsintervall
+- `player` – namn, foto (bytea) eller emoji-avatar, roll (`PLAYER`/`ADMIN`), lösenordshash (admin), språk, nivå, kortläge (`TEXT`/`SYMBOL`), ordning (`RANDOM`/`SORTED`), presentvärld (`GARDEN`/`SEA`/`SPACE`/`CASTLE`/`JUNGLE`), uppspelningstider (sekunder), ljud, svarsläge (`CLICK`/`VOICE`/`BOTH`), belöningsintervall
 - `card` – kategori, emoji/bild-URL och `photo_updated_at` (satt när foto finns)
 - `card_level` – nivåerna (1–5) ett kort ingår i; ett kort kan ha flera
 - `card_photo` – uppladdat foto per kort (egen tabell så att bilddata inte läses i onödan)

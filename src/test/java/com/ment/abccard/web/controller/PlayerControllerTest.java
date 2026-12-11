@@ -1,6 +1,7 @@
 package com.ment.abccard.web.controller;
 
 import com.ment.abccard.domain.Player;
+import com.ment.abccard.domain.RewardWorld;
 import com.ment.abccard.repository.PlayerRepository;
 import com.ment.abccard.security.SecurityConfig;
 import com.ment.abccard.service.ConflictException;
@@ -117,6 +118,27 @@ class PlayerControllerTest {
         mvc.perform(put("/api/players/1").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"playFrontSeconds\":31}"))
+                .andExpect(status().isBadRequest());
+        verify(service, never()).update(any(), any());
+    }
+
+    @Test
+    void updateRewardWorld() throws Exception {
+        when(service.update(eq(1L), any())).thenReturn(TestData.player(1, "Ella"));
+
+        mvc.perform(put("/api/players/1").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rewardWorld\":\"SPACE\"}"))
+                .andExpect(status().isOk());
+
+        verify(service).update(eq(1L), argThat((PlayerSettingsRequest r) -> r.rewardWorld() == RewardWorld.SPACE));
+    }
+
+    @Test
+    void updateWithUnknownRewardWorldIsBadRequest() throws Exception {
+        mvc.perform(put("/api/players/1").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rewardWorld\":\"MARS\"}"))
                 .andExpect(status().isBadRequest());
         verify(service, never()).update(any(), any());
     }

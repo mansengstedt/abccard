@@ -2,6 +2,7 @@ package com.ment.abccard.web.dto;
 
 import com.ment.abccard.domain.CardMode;
 import com.ment.abccard.domain.CardOrder;
+import com.ment.abccard.domain.RewardWorld;
 import com.ment.abccard.domain.InputMode;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -24,5 +25,6 @@ public record PlayerSettingsRequest(
         CardMode cardMode,
         CardOrder cardOrder,
         @Min(1) @Max(30) Integer playFrontSeconds,
-        @Min(1) @Max(30) Integer playBackSeconds) {
+        @Min(1) @Max(30) Integer playBackSeconds,
+        RewardWorld rewardWorld) {
 }

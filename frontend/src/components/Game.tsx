@@ -923,7 +923,10 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
       </main>
 
       <RewardShelf
+        world={player.rewardWorld ?? 'GARDEN'}
         title={t.myThings}
+        closeLabel={t.done}
+        onSayName={(name) => say(name)}
         rewards={rewards}
         progress={player.correctSinceReward}
         goal={player.rewardEvery}

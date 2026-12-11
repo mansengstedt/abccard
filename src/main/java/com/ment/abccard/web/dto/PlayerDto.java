@@ -5,6 +5,7 @@ import com.ment.abccard.domain.CardMode;
 import com.ment.abccard.domain.CardOrder;
 import com.ment.abccard.domain.Category;
 import com.ment.abccard.domain.Player;
+import com.ment.abccard.domain.RewardWorld;
 
 import java.util.Comparator;
 import java.util.List;
@@ -28,7 +29,9 @@ public record PlayerDto(
         CardOrder cardOrder,
         // Uppspelning: sekunder för framsidan respektive det vända kortet.
         int playFrontSeconds,
-        int playBackSeconds) {
+        int playBackSeconds,
+        /** Presentvärlden barnet har valt. */
+        RewardWorld rewardWorld) {
 
     public static PlayerDto from(Player p) {
         return new PlayerDto(p.getId(), p.getName(), p.getAvatar(), p.hasPhoto(), p.getLanguage(), p.getLevel(),
@@ -40,6 +43,7 @@ public record PlayerDto(
                 p.getCardMode(),
                 p.getCardOrder(),
                 p.getPlayFrontSeconds(),
-                p.getPlayBackSeconds());
+                p.getPlayBackSeconds(),
+                p.getRewardWorld());
     }
 }

@@ -1016,3 +1016,129 @@ input, select, textarea { font-size: max(16px, 1em); } /* iOS zoomar in fält me
 }
 /* Små telefoner: lite lägre */
 @media (max-width: 380px) { .reward-scene { height: 80px; } .scene-item .picture-emoji { font-size: 1.6rem; } }
+
+/* =====================================================================
+   PRESENTVÄRLDEN LEVER: moln, en fågel, presenter som rör sig, tryck för namn, helskärm
+   ===================================================================== */
+.reward-scene { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.scene-cloud {
+  position: absolute; top: 10%; width: 44px; height: 14px; border-radius: 999px; background: white; opacity: 0.85;
+  box-shadow: 14px -6px 0 2px white, 28px 0 0 0 white;
+  animation: cloud-drift linear infinite;
+}
+.cloud-a { animation-duration: 70s; animation-delay: -20s; }
+.cloud-b { top: 26%; transform: scale(0.7); animation-duration: 95s; animation-delay: -60s; opacity: 0.7; }
+@keyframes cloud-drift { from { left: -70px; } to { left: 105%; } }
+.scene-bird {
+  position: absolute; top: 14%; font-size: 0.9rem; transform: scaleX(-1);
+  animation: bird-fly 28s linear infinite; animation-delay: 6s; left: -30px;
+}
+@keyframes bird-fly {
+  0% { left: -30px; top: 18%; }
+  18% { left: 105%; top: 8%; }
+  100% { left: 105%; top: 8%; }
+}
+
+/* Varje sorts present rör sig på sitt sätt (inre element, så att placering och "studsa in" inte störs) */
+.item-motion {
+  display: inline-block; cursor: pointer; transform-origin: bottom center;
+  animation-duration: var(--motion-speed, 3s); animation-delay: var(--motion-delay, 0s);
+  animation-iteration-count: infinite; animation-timing-function: ease-in-out;
+}
+.item-motion.breathe { animation-name: m-breathe; }
+.item-motion.bob { animation-name: m-bob; }
+.item-motion.sway { animation-name: m-sway; transform-origin: center top; }
+.item-motion.crawl { animation-name: m-crawl; animation-duration: calc(var(--motion-speed, 3s) * 3); }
+.item-motion.hop { animation-name: m-hop; animation-duration: calc(var(--motion-speed, 3s) * 1.5); }
+.item-motion.twinkle { animation-name: m-twinkle; }
+.item-motion.wiggle { animation-name: m-wiggle; animation-duration: calc(var(--motion-speed, 3s) * 1.4); }
+.item-motion.spin { animation-name: m-spin; animation-duration: calc(var(--motion-speed, 3s) * 2); }
+@keyframes m-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes m-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14%); } }
+@keyframes m-sway { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
+@keyframes m-crawl { 0%, 100% { transform: translateX(-30%); } 50% { transform: translateX(30%) scaleX(-1); } }
+@keyframes m-hop { 0%, 70%, 100% { transform: translateY(0); } 80% { transform: translateY(-35%); } 90% { transform: translateY(0); } }
+@keyframes m-twinkle { 0%, 100% { filter: brightness(1); transform: scale(1); } 50% { filter: brightness(1.35); transform: scale(1.1); } }
+@keyframes m-wiggle { 0%, 80%, 100% { transform: rotate(0); } 85% { transform: rotate(-10deg); } 95% { transform: rotate(10deg); } }
+@keyframes m-spin { 0%, 85% { transform: rotate(0); } 100% { transform: rotate(360deg); } }
+
+/* Tryck på en present: den skuttar och namnet visas ovanför (och sägs) */
+.item-jump { display: inline-block; animation: item-jump 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes item-jump { 0% { transform: translateY(0) scale(1); } 40% { transform: translateY(-55%) scale(1.25); } 100% { transform: translateY(0) scale(1); } }
+.item-label {
+  position: absolute; left: 50%; bottom: 105%; transform: translateX(-50%); white-space: nowrap; z-index: 2;
+  padding: 0.15rem 0.5rem; border-radius: 999px; background: white; box-shadow: var(--shadow);
+  font-size: 0.85rem; font-weight: 900; letter-spacing: 0.05em; animation: fade 0.2s;
+}
+
+/* Helskärm: hela världen i stort format */
+.world-box {
+  width: min(96vw, 900px); background: var(--card); border-radius: var(--radius); padding: 0.8rem 1rem 1rem;
+  box-shadow: var(--shadow);
+}
+.world-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.6rem; }
+.world-head h2 { margin: 0; }
+.reward-scene.large { width: 100%; height: min(62vh, 520px); cursor: default; }
+.reward-scene.large .scene-item .picture-emoji { font-size: clamp(2.4rem, 7vw, 4rem); }
+.reward-scene.large .scene-item .picture-img { width: 4rem; height: 4rem; }
+.reward-scene.large .item-label { font-size: 1.2rem; }
+.reward-scene.large .scene-sun { width: 48px; height: 48px; top: 16px; right: 24px; }
+.reward-scene.large .scene-bird { font-size: 1.6rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-cloud, .scene-bird, .item-motion, .item-jump { animation: none; }
+  .scene-bird { display: none; }
+}
+
+/* =====================================================================
+   PRESENTVÄRLDAR: trädgården (standard), havet, rymden, slottet och djungeln
+   ===================================================================== */
+.scene-decor {
+  position: absolute; transform: translateX(-50%); line-height: 1; pointer-events: none; z-index: 0;
+  font-size: calc(1.9rem * var(--decor-size, 1)); opacity: 0.95;
+}
+.reward-scene.large .scene-decor { font-size: calc(clamp(2.4rem, 7vw, 4rem) * var(--decor-size, 1)); }
+.scene-item { z-index: 1; }
+.world-choices .mode-choice { font-size: 1.4rem; }
+
+/* Havet: blått vatten, sandbotten, bubblor som stiger, en fisk som simmar förbi */
+.world-sea { background: linear-gradient(to bottom, #2a8fd1 0%, #5cc0ea 60%, #7fd3f0 100%); }
+.world-sea .scene-ground { background: radial-gradient(120% 90% at 50% 0%, #f6e3a9 0%, #ecd08a 70%, #dfbd6e 100%); height: 30%; }
+.world-sea .scene-sun { display: none; }
+.world-sea .scene-cloud {
+  width: 10px; height: 10px; background: transparent; border: 2px solid rgba(255, 255, 255, 0.8); box-shadow: none;
+  top: auto; bottom: 25%; animation: bubble-rise 6s ease-in infinite; transform: none;
+}
+.world-sea .cloud-a { left: 30%; animation-delay: -1s; }
+.world-sea .cloud-b { left: 66%; animation-duration: 8s; animation-delay: -4s; }
+@keyframes bubble-rise { 0% { bottom: 25%; opacity: 0; } 15% { opacity: 1; } 100% { bottom: 105%; opacity: 0.2; } }
+.world-sea .scene-bird { top: 40%; }
+
+/* Rymden: mörk himmel med stjärnor, månyta, planet och en raket */
+.world-space {
+  background:
+    radial-gradient(1.5px 1.5px at 10% 20%, white 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 30% 60%, white 50%, transparent 51%),
+    radial-gradient(1px 1px at 50% 15%, white 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 70% 45%, white 50%, transparent 51%),
+    radial-gradient(1px 1px at 88% 25%, white 50%, transparent 51%),
+    radial-gradient(1px 1px at 62% 70%, white 50%, transparent 51%),
+    linear-gradient(to bottom, #0d1238 0%, #23205a 100%);
+}
+.world-space .scene-ground {
+  background:
+    radial-gradient(circle at 20% 40%, #9a9cab 0 6%, transparent 7%),
+    radial-gradient(circle at 70% 60%, #9a9cab 0 8%, transparent 9%),
+    radial-gradient(120% 90% at 50% 0%, #d4d6e0 0%, #b5b8c6 100%);
+}
+.world-space .scene-sun, .world-space .scene-cloud { display: none; }
+.world-space .scene-bird { transform: none; }
+
+/* Slottet: solnedgång, gröna kullar, slottet på höjden och en örn */
+.world-castle { background: linear-gradient(to bottom, #ffc9a8 0%, #ffe3c6 55%, #fff2e0 100%); }
+.world-castle .scene-sun { background: radial-gradient(circle, #ffe08a 0%, #ff9f4a 75%); top: auto; bottom: 34%; right: 30%; }
+
+/* Djungeln: grönskimrande luft, mörk grönska, palmer och en papegoja */
+.world-jungle { background: linear-gradient(to bottom, #c6ef9a 0%, #e7f9c9 60%, #f3fbe2 100%); }
+.world-jungle .scene-ground { background: radial-gradient(120% 90% at 50% 0%, #5fb04a 0%, #3f8f37 70%, #2f7a2c 100%); }
+.world-jungle .scene-cloud { opacity: 0.55; }

@@ -5,7 +5,7 @@ import type { Texts } from '../i18n'
 import { AbcIcon } from './AbcIcon'
 import { LevelStairs } from './LevelStairs'
 import { VoicePicker } from './VoicePicker'
-import type { CardMode, CardOrder, Category, InputMode, Language, Player, PlayerUpdate } from '../types'
+import type { CardMode, CardOrder, RewardWorld, Category, InputMode, Language, Player, PlayerUpdate } from '../types'
 import { confirmUpper } from '../ui'
 
 const REWARD_OPTIONS = [0, 1, 3, 5, 10]
@@ -140,6 +140,33 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
                 aria-pressed={(player.cardOrder ?? 'RANDOM') === order}
                 title={label}
                 onClick={() => onChange({ cardOrder: order })}
+              >
+                <span aria-hidden>{icon}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Presentvärld: var barnets presenter placeras */}
+        <div className="setting">
+          <span>{t.rewardWorld}</span>
+          <div className="segmented nowrap world-choices">
+            {(
+              [
+                ['GARDEN', '🌳'],
+                ['SEA', '🐠'],
+                ['SPACE', '🚀'],
+                ['CASTLE', '🏰'],
+                ['JUNGLE', '🌴'],
+              ] as [RewardWorld, string][]
+            ).map(([world, icon]) => (
+              <button
+                key={world}
+                className={`mode-choice ${(player.rewardWorld ?? 'GARDEN') === world ? 'active' : ''}`}
+                aria-label={t.worlds[world]}
+                aria-pressed={(player.rewardWorld ?? 'GARDEN') === world}
+                title={t.worlds[world]}
+                onClick={() => onChange({ rewardWorld: world })}
               >
                 <span aria-hidden>{icon}</span>
               </button>

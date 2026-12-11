@@ -56,3 +56,6 @@ databaseChangeLog:
   - include:
       file: sql/019-card-progress.sql
       relativeToChangelogFile: true
+  - include:
+      file: sql/020-player-reward-world.sql
+      relativeToChangelogFile: true

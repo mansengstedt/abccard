@@ -73,6 +73,11 @@ public class Player {
     @Column(name = "play_back_seconds", nullable = false)
     private int playBackSeconds = 2;
 
+    /** Presentvärlden barnet har valt. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "reward_world", nullable = false, length = 10)
+    private RewardWorld rewardWorld = RewardWorld.GARDEN;
+
     /** Lösenordshash (bara för administratörer). */
     @Column(name = "password_hash")
     private String passwordHash;

@@ -9,6 +9,9 @@ export type CardMode = 'TEXT' | 'SYMBOL'
 /** RANDOM: korten slumpas. SORTED: korten visas i bokstavsordning efter ordet. */
 export type CardOrder = 'RANDOM' | 'SORTED'
 
+/** Presentvärlden där barnets presenter placeras. */
+export type RewardWorld = 'GARDEN' | 'SEA' | 'SPACE' | 'CASTLE' | 'JUNGLE'
+
 export interface Player {
   id: number
   name: string
@@ -29,10 +32,11 @@ export interface Player {
   /** Uppspelning: sekunder för framsidan respektive det vända kortet (1–30). */
   playFrontSeconds: number
   playBackSeconds: number
+  rewardWorld: RewardWorld
 }
 
 export type PlayerUpdate = Partial<
-  Pick<Player, 'name' | 'avatar' | 'language' | 'level' | 'soundEnabled' | 'inputMode' | 'rewardEvery' | 'categories' | 'cardMode' | 'cardOrder' | 'playFrontSeconds' | 'playBackSeconds'>
+  Pick<Player, 'name' | 'avatar' | 'language' | 'level' | 'soundEnabled' | 'inputMode' | 'rewardEvery' | 'categories' | 'cardMode' | 'cardOrder' | 'playFrontSeconds' | 'playBackSeconds' | 'rewardWorld'>
 >
 
 export interface Card {
