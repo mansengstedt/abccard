@@ -69,9 +69,10 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
 - **Ljuda** 🔊: ett tryck på en bokstav säger bokstavens *ljud* ("sss", inte "ess"); 🔊 i kortets hörn ljudar hela
   ordet S–O–L medan bokstäverna lyser i tur och ordning, och säger sedan ordet. Ljuden är närmevärden från talsyntesen
   (`LETTER_SOUNDS` i `speech.ts`), med dubbla konsonanter (mmm, sss) och en kort vokal efter P, T, K.
-- **Guide första gången**: första gången ett barn spelar i en webbläsare visar och säger appen steg för steg vad man
-  kan göra (vända, svepa, ljuda, ledtråd, mikrofon, spela upp), och det som ska tryckas på pulserar. ⚙️ → *Visa guiden
-  igen*. Rör barnet inte skärmen på 12 sekunder påminner appen med rösten (högst två gånger per kort).
+- **Guide första gången** (*avstängd*): visar och säger steg för steg vad man kan göra (vända, svepa, ljuda, ledtråd,
+  mikrofon, spela upp) och låter det som ska tryckas på pulsera, med ⚙️ → *Visa guiden igen*. Avstängd eftersom den
+  inte fungerade för små barn; slås på igen med `firstTimeGuide: true` i `frontend/src/features.ts`.
+- **Påminnelser**: rör barnet inte skärmen på 12 sekunder påminner appen med rösten (högst två gånger per kort).
 - **Anpassad svårighet**: efter två fel svar på samma kort blir det lättare – ledtråden visar bara rätt alternativ och
   ett fel, och vid tal säger appen vilket ljud ordet börjar med. Varje barns rätt och fel per kort sparas
   (`card_progress`): missade ord kommer oftare, ord som barnet kan mer sällan (faktor `(1 + fel) / (1 + rätt/2)`,

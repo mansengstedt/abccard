@@ -1,5 +1,6 @@
 import { isSpeechRecognitionSupported, speechRecognitionProblem } from '../speech'
 import { useEffect, useState, type ReactNode } from 'react'
+import { FEATURES } from '../features'
 import type { Texts } from '../i18n'
 import { AbcIcon } from './AbcIcon'
 import { LevelStairs } from './LevelStairs'
@@ -280,9 +281,11 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
         </div>
 
         <div className="settings-footer">
-          <button className="btn small" onClick={onShowGuide}>
-            👆 {t.showGuide}
-          </button>
+          {FEATURES.firstTimeGuide && (
+            <button className="btn small" onClick={onShowGuide}>
+              👆 {t.showGuide}
+            </button>
+          )}
           <button className="btn primary" onClick={onClose}>
             {t.done}
           </button>

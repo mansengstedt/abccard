@@ -3,6 +3,7 @@ import { api, ApiError } from '../api'
 import { pick, texts } from '../i18n'
 import { letterSound, speakAndWait, isSpeechRecognitionSupported, speechRecognitionProblem, listenOnce, ListenError, speak, stopSpeaking, vibrate, type Listening } from '../speech'
 import type { Card, CardMode, Category, HintOption, Player, PlayerUpdate, Reward } from '../types'
+import { FEATURES } from '../features'
 import { playCorrect, playReward, playWrong } from '../sfx'
 import { AbcIcon } from './AbcIcon'
 import { CategoryIcons } from './CategoryIcons'
@@ -430,10 +431,11 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
   /** Vad som pulserar för att visa var barnet ska trycka: guidens steg eller en påminnelse. */
   const [nudge, setNudge] = useState<string | null>(null)
 
-  // Första gången spelaren spelar i den här webbläsaren: starta guiden när första kortet syns.
+  // Första gången spelaren spelar i den här webbläsaren: starta guiden när första kortet syns
+  // (bara om funktionen är påslagen, se FEATURES.firstTimeGuide).
   const guideChecked = useRef(false)
   useEffect(() => {
-    if (!card || guideChecked.current) return
+    if (!FEATURES.firstTimeGuide || !card || guideChecked.current) return
     guideChecked.current = true
     let seen = true
     try {
