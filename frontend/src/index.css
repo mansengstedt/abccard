@@ -1142,3 +1142,49 @@ input, select, textarea { font-size: max(16px, 1em); } /* iOS zoomar in fält me
 .world-jungle { background: linear-gradient(to bottom, #c6ef9a 0%, #e7f9c9 60%, #f3fbe2 100%); }
 .world-jungle .scene-ground { background: radial-gradient(120% 90% at 50% 0%, #5fb04a 0%, #3f8f37 70%, #2f7a2c 100%); }
 .world-jungle .scene-cloud { opacity: 0.55; }
+
+/* =====================================================================
+   VUXENMENY: diskret ⋯ uppe till höger, öppnas med långt tryck
+   ===================================================================== */
+.grownup {
+  position: fixed; z-index: 30;
+  top: max(0.7rem, env(safe-area-inset-top)); right: max(0.7rem, env(safe-area-inset-right));
+}
+.grownup-btn {
+  position: relative; width: 40px; height: 40px; border-radius: 50%; border: 0; padding: 0;
+  background: rgba(255, 255, 255, 0.5); color: var(--muted); font-size: 1.3rem; font-weight: 900; line-height: 1;
+  -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Ringen som fylls medan man håller inne */
+.grownup-btn::after {
+  content: ''; position: absolute; inset: -4px; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: conic-gradient(var(--c1) calc(var(--g, 0) * 1turn), transparent 0);
+  -webkit-mask: radial-gradient(circle, transparent 60%, black 61%); mask: radial-gradient(circle, transparent 60%, black 61%);
+}
+.grownup-btn.pressing::after { opacity: 1; animation: grownup-fill var(--hold, 1.5s) linear forwards; }
+@property --g { syntax: '<number>'; inherits: false; initial-value: 0; }
+@keyframes grownup-fill { from { --g: 0; } to { --g: 1; } }
+.grownup-hint {
+  position: absolute; right: 0; top: 46px; white-space: nowrap; padding: 0.35rem 0.7rem; border-radius: 12px;
+  background: white; box-shadow: var(--shadow); font-size: 0.85rem; font-weight: 700; color: var(--muted);
+  text-transform: none; animation: fade 0.2s;
+}
+.grownup-menu {
+  position: absolute; right: 0; top: 46px; min-width: 220px; padding: 0.4rem; border-radius: 16px;
+  background: white; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 0.2rem; animation: fade 0.15s;
+}
+.grownup-item {
+  text-align: left; border: 0; background: transparent; padding: 0.7rem 0.8rem; border-radius: 10px;
+  font-size: 1rem; font-weight: 800;
+}
+.grownup-item:hover, .grownup-item:focus-visible { background: #fff3c4; }
+
+/* Trappan går att trycka på: steget blir den nya nivån */
+.level-stairs.selectable .stair { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.level-stairs.selectable .stair rect:not(.stair-hit) { transition: fill 0.2s, transform 0.15s; transform-box: fill-box; transform-origin: bottom; }
+.level-stairs.selectable .stair:hover rect:not(.stair-hit) { filter: brightness(0.95); }
+.level-stairs.selectable .stair:active rect:not(.stair-hit) { transform: scaleY(0.92); }
+.level-stairs.selectable .stair:focus-visible { outline: none; }
+.level-stairs.selectable .stair:focus-visible rect:not(.stair-hit) { stroke: var(--c1); stroke-width: 1.5; }
+.level-stairs .stair rect.stair-hit { fill: transparent; }   /* annars färgas tryckytan som ett steg */

@@ -52,10 +52,13 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
   lär sig dem först. Det görs med CSS (`text-transform`), så uppläsningen använder vanlig stavning.
 - **Byt namn**: ⚙️ → *Namn* (spara med ✔️ eller Enter).
 - **Byt profilbild**: ⚙️ → *Byt profilbild* i spelet (nytt foto eller en figur), eller 📷 på startsidan i administratörens *Ta bort spelare*-läge.
-- **Administratör** (🔑-knappen till höger om ABC): ange lösenord; därefter visas startsidan med administratörens
+- **Vuxenmeny** (⋯ i startsidans övre högra hörn, **håll inne i 1,5 sekunder**; ett kort tryck visar bara
+  *Håll inne för vuxenmenyn*): här finns *＋ Ny spelare* (för alla vuxna, ingen inloggning) och administratörens
+  inloggning. Barnen ser bara sina foton och lockas inte att lägga till spelare.
+- **Administratör** (🔑 i vuxenmenyn): ange lösenord; därefter visas startsidan med administratörens
   val: 🃏 *Kort*, 🗑️ *Ta bort spelare* (tryck på spelaren; borttagningen kan ångras i 8 sekunder),
-  🔒 *Byt lösenord* och 🚪 *Logga ut*. Tryck på 🔑 igen för att spela som administratör. Administratören kan inte
-  ta bort sig själv. Barnen behöver aldrig logga in. *＋ Ny spelare* är en liten knapp bredvid *Vem ska spela?*.
+  🔒 *Byt lösenord* och 🚪 *Logga ut*. Välj 🔑 i vuxenmenyn igen för att spela som administratör. Administratören kan inte
+  ta bort sig själv. Barnen behöver aldrig logga in.
 - **Kategorier** med symboler: 🐾 Djur, 🌳 Natur, 🍽️ Mat, 🍎 Frukt, 🥕 Grönsaker, 🏠 Hemföremål, 🤖 Maskiner,
   🚗 Fordon, 🧸 Leksaker, 🔢 Siffror (NOLL–TIO), 🚩 Flaggor (de nordiska länderna), 👨‍👩‍👧 Familj, 👫 Kompisar,
   🖐️ Kroppsdelar, 🧚 Sagofigurer, 🎨 Färger, 👕 Kläder, 🔷 Former, ✨ Övrigt och 🧒 Speldeltagare (se nedan). Under ⚙️ → *Kategorier* väljer spelaren en eller flera
@@ -78,6 +81,7 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
   (`card_progress`): missade ord kommer oftare, ord som barnet kan mer sällan (faktor `(1 + fel) / (1 + rätt/2)`,
   0,4–3, se `GameService.progressFactor`).
 - **Nivå** visas överst i spelet som en trappa med fem steg; aktuell nivå är ifylld med siffran i steget.
+  **Tryck på ett steg** för att byta till den nivån direkt (även trappan under ⚙️ → *Nivå*); ett nytt kort hämtas.
   **Ett kort kan ingå i flera nivåer** (t.ex. 1, 2 och 3), vilket väljs i kortadministrationen.
 - **Kortadministration** (inloggad administratör → *🃏 Kort*): korten sorteras på kategori, nivå och ord
   (på administratörens språk); filtrera på kategori/nivå, skapa nya kort, ändra ord,

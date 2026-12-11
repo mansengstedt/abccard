@@ -193,20 +193,6 @@ export default function App() {
           <span className="letter c1">B</span>
           <span className="letter c2">C</span>
         </span>
-        {/* Administratören som liten knapp till höger om ABC, inte som en stor ruta bland barnen. */}
-        {players
-          .filter((p) => p.admin)
-          .map((a) => (
-            <button
-              key={a.id}
-              className="btn small admin-player-btn"
-              aria-label={`${t.admin}: ${a.name}`}
-              title={`${t.admin}: ${a.name}`}
-              onClick={() => select(a)}
-            >
-              🔑 {a.name}
-            </button>
-          ))}
       </header>
       <PlayerSelect
         t={t}

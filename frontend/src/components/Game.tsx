@@ -670,7 +670,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
           <span>{player.name}</span>
         </button>
         <span className="level-badge">
-          <LevelStairs level={player.level} t={t} />
+          <LevelStairs level={player.level} t={t} onSelect={(level) => level !== player.level && void onUpdatePlayer({ level })} />
           <CategoryIcons selected={player.categories} categories={categories} />
         </span>
         <div className="topbar-actions">

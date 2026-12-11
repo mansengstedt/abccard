@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Texts } from '../i18n'
 import type { Player } from '../types'
 import { AddPlayerForm } from './AddPlayerForm'
+import { GrownUpMenu } from './GrownUpMenu'
 import { PlayerAvatar } from './PlayerAvatar'
 
 interface Props {
@@ -65,14 +66,19 @@ export function PlayerSelect(props: Props) {
         </div>
       )}
 
-      {/* Liten knapp bredvid rubriken i stället för en stor ruta bland spelarna, så att barn inte trycker på den av misstag. */}
+      {/*
+        "Ny spelare" och administratörens inloggning ligger i vuxenmenyn (⋯ i övre högra hörnet, långt tryck),
+        så att barnen bara ser sina foton och inte lockas att lägga till spelare.
+      */}
+      <GrownUpMenu
+        t={t}
+        admins={players.filter((p) => p.admin)}
+        canAddPlayer={children.length < maxPlayers && !isEditing}
+        onAddPlayer={() => setAdding(true)}
+        onAdmin={props.onSelect}
+      />
       <div className="who-plays-row">
         <h1>{t.whoPlays}</h1>
-        {children.length < maxPlayers && !isEditing && (
-          <button className="btn small add-player-btn" aria-label={t.addPlayer} title={t.addPlayer} onClick={() => setAdding(true)}>
-            ＋ {t.addPlayer}
-          </button>
-        )}
       </div>
       {isEditing && <p className="delete-hint">{t.tapToDelete}</p>}
       <div className="player-grid">

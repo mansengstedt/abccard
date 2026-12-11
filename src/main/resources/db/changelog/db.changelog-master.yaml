@@ -59,3 +59,6 @@ databaseChangeLog:
   - include:
       file: sql/020-player-reward-world.sql
       relativeToChangelogFile: true
+  - include:
+      file: sql/021-classic-fairy-tale-characters.sql
+      relativeToChangelogFile: true

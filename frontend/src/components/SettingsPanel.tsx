@@ -206,7 +206,7 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
                 </button>
               ))}
             </div>
-            <LevelStairs level={player.level} t={t} size={0.7} />
+            <LevelStairs level={player.level} t={t} size={0.7} onSelect={(level) => onChange({ level })} />
           </div>
         </div>
 
