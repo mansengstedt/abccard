@@ -65,3 +65,9 @@ databaseChangeLog:
   - include:
       file: sql/022-letters.sql
       relativeToChangelogFile: true
+  - include:
+      file: sql/023-planets.sql
+      relativeToChangelogFile: true
+  - include:
+      file: sql/024-paw-patrol.sql
+      relativeToChangelogFile: true

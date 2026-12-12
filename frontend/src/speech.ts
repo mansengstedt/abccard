@@ -283,7 +283,7 @@ export interface Listening {
 }
 
 /** Ingen början på tal inom så lång tid avbryter lyssningen. När barnet börjat prata gäller taligenkänningens egen slut-detektering. */
-const LISTEN_TIMEOUT_MS = 8000
+const LISTEN_TIMEOUT_MS = 6000
 
 /**
  * Lyssnar efter ett ord ("tryck och prata") och ger alla alternativa tolkningar, bäst först.

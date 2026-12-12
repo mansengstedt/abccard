@@ -56,8 +56,10 @@ export function CardForm({ t, card, categories, defaultCategory, defaultLevel, o
       saved = savedCard ? await api.updateCard(savedCard.id, input) : await api.createCard(input)
       setSavedCard(saved)
       onSaved(saved)
-    } catch {
-      setError(t.error)
+    } catch (err) {
+      // Visa orsaken i stället för bara "Något gick fel": utloggad (t.ex. efter omstart av backend),
+      // eller serverns eget meddelande (ogiltig nivå, spelarkort som inte får ändras …).
+      setError(saveErrorText(err, t))
       setBusy(false)
       return
     }
@@ -68,7 +70,13 @@ export function CardForm({ t, card, categories, defaultCategory, defaultLevel, o
       onClose()
     } catch (err) {
       // Kortet finns redan; låt dialogen vara öppen så att man kan välja en annan bild.
-      setError(err instanceof ApiError && err.status === 413 ? t.photoTooLarge : t.photoFailed)
+      setError(
+        err instanceof ApiError && err.status === 413
+          ? t.photoTooLarge
+          : err instanceof ApiError && err.status === 401
+            ? t.sessionExpired
+            : t.photoFailed,
+      )
     } finally {
       setBusy(false)
     }
@@ -167,4 +175,13 @@ export function CardForm({ t, card, categories, defaultCategory, defaultLevel, o
       </form>
     </div>
   )
+}
+
+/** Text för ett misslyckat sparande av kortet. */
+function saveErrorText(err: unknown, t: Texts): string {
+  if (err instanceof ApiError) {
+    if (err.status === 401 || err.status === 403) return t.sessionExpired
+    if ((err.status === 400 || err.status === 409) && err.message) return err.message
+  }
+  return t.error
 }

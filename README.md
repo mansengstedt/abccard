@@ -61,7 +61,9 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
   ta bort sig själv. Barnen behöver aldrig logga in.
 - **Kategorier** med symboler: 🐾 Djur, 🌳 Natur, 🍽️ Mat, 🍎 Frukt, 🥕 Grönsaker, 🏠 Hemföremål, 🤖 Maskiner,
   🚗 Fordon, 🧸 Leksaker, 🔢 Siffror (NOLL–TIO), 🚩 Flaggor (de nordiska länderna), 👨‍👩‍👧 Familj, 👫 Kompisar,
-  🖐️ Kroppsdelar, 🧚 Sagofigurer, 🎨 Färger, 👕 Kläder, 🔷 Former, ✨ Övrigt och 🧒 Speldeltagare (se nedan). Under ⚙️ → *Kategorier* väljer spelaren en eller flera
+  🖐️ Kroppsdelar, 🧚 Sagofigurer, 🎨 Färger, 👕 Kläder, 🔷 Former, 🪐 Planeter (alla åtta, Jorden och Saturnus som
+  emoji, övriga som egna SVG-bilder), 🐶 Paw Patrol (namnen stavade som de låter på svenska, t.ex. SKAJ, RUBBEL;
+  bilderna är emojis för figurens roll eller fordon), ✨ Övrigt och 🧒 Speldeltagare (se nedan). Under ⚙️ → *Kategorier* väljer spelaren en eller flera
   kategorier, eller *Alla* (default). Valda kategorier visas som symboler överst i spelet.
 - **Bokstäver** 🔤 (för de yngsta, t.ex. 3-åringar): en specialkategori där varje kort är en enda bokstav och bilden är
   något som börjar på bokstaven (B = ⚽ boll, H = 🏠 hus, S = ☀️ sol). Ett kort per svensk bokstav A–Ö, nivå 1 och 2;
