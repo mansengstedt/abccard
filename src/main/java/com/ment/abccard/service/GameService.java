@@ -5,6 +5,7 @@ import com.ment.abccard.domain.CardMode;
 import com.ment.abccard.domain.CardOrder;
 import com.ment.abccard.domain.CardProgress;
 import com.ment.abccard.domain.CardText;
+import com.ment.abccard.domain.Category;
 import com.ment.abccard.domain.Player;
 import com.ment.abccard.domain.PlayerReward;
 import com.ment.abccard.domain.Reward;
@@ -112,8 +113,9 @@ public class GameService {
     @Transactional(readOnly = true)
     public CardDto nextCard(String language, int level, Long excludeCardId, Collection<String> categories,
                             Map<Long, Integer> shownCounts, CardOrder order, Long playerId) {
+        // "Alla" (inga valda kategorier) omfattar inte specialkategorin Bokstäver; den väljs uttryckligen.
         List<CardText> candidates = categories == null || categories.isEmpty()
-                ? cardTexts.findByLanguageAndLevel(language, level)
+                ? cardTexts.findByLanguageAndLevel(language, level).stream().filter(t -> !isLetterCard(t.getCard())).toList()
                 : cardTexts.findByLanguageAndLevelAndCategories(language, level,
                 categories.stream().map(c -> c.trim().toUpperCase(Locale.ROOT)).toList());
         if (candidates.isEmpty()) {
@@ -133,6 +135,10 @@ public class GameService {
                 ThreadLocalRandom.current(),
                 t -> progressFactor(stats.get(t.getCard().getId()))
                         * (playerId != null && playerId.equals(t.getCard().getPlayerId()) ? OWN_CARD_FACTOR : 1.0)));
+    }
+
+    static boolean isLetterCard(Card card) {
+        return card.getCategory() != null && Category.LETTERS.equals(card.getCategory().getCode());
     }
 
     static CardText nextInOrder(List<CardText> candidates, Long currentCardId, String language) {
@@ -176,8 +182,12 @@ public class GameService {
                 ? t -> WordMatcher.normalize(t.getWord())
                 : t -> t.getCard().displayImage();
 
+        // Bokstavskort får ledtrådar bara bland bokstavskort (olika bokstäver = olika begynnelsebokstäver på bilderna),
+        // och vanliga kort aldrig bland bokstavskort.
+        boolean letterCard = isLetterCard(card);
         List<CardText> others = new ArrayList<>(cardTexts.findByLanguage(language).stream()
                 .filter(t -> !t.getCard().getId().equals(cardId))
+                .filter(t -> isLetterCard(t.getCard()) == letterCard)
                 .toList());
         Collections.shuffle(others);
         Long categoryId = card.getCategory().getId();
@@ -216,8 +226,11 @@ public class GameService {
         if (req.selectedCardId() != null) {
             correct = req.selectedCardId().equals(req.cardId());
         } else if (req.typedText() != null) {
-            correct = PhoneticMatcher.matches(req.typedText(), card.getWord(), req.language(), tolerance)
-                    || WordMatcher.matches(req.typedText(), card.getWord(), tolerance);
+            // Ord med högst två bokstäver (t.ex. ett bokstavskort "B") kräver exakt svar: en avvikelse på en bokstav
+            // skulle annars godkänna vilken bokstav som helst.
+            int typedTolerance = WordMatcher.normalize(card.getWord()).length() <= 2 ? 0 : tolerance;
+            correct = PhoneticMatcher.matches(req.typedText(), card.getWord(), req.language(), typedTolerance)
+                    || WordMatcher.matches(req.typedText(), card.getWord(), typedTolerance);
         } else if (!spoken.isEmpty()) {
             correct = SpokenAnswerMatcher.matches(spoken, card.getWord(), req.language(), tolerance);
         } else {

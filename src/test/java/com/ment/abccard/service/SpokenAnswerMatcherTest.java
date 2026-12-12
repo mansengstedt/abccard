@@ -57,6 +57,22 @@ class SpokenAnswerMatcherTest {
         assertThat(SpokenAnswerMatcher.matches(List.of("os"), "IS", "sv", 1)).isFalse();
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "b, sv, B, true",
+            "be, sv, B, true",
+            "ess, sv, S, true",
+            "hå, sv, H, true",
+            "det är ett be, sv, B, true",
+            "de, sv, B, false",
+            "boll, sv, B, false",
+            "bee, en, B, true",
+            "why, en, Y, true",
+            "see, en, B, false"})
+    void singleLetterCardsAcceptTheLetterOrItsName(String spoken, String language, String letter, boolean expected) {
+        assertThat(SpokenAnswerMatcher.matches(List.of(spoken), letter, language, 1)).isEqualTo(expected);
+    }
+
     @Test
     void blankAndMissingAlternatives() {
         assertThat(SpokenAnswerMatcher.matches(List.of(" ", ""), "SOL", "sv", 1)).isFalse();

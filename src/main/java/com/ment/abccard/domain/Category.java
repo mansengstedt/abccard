@@ -16,6 +16,12 @@ public class Category {
     /** Kategorin för spelarkort (ett kort per barn, se PlayerCardService). */
     public static final String PLAYERS = "PLAYERS";
 
+    /**
+     * Specialkategorin Bokstäver: varje kort är en enda bokstav och bilden börjar på bokstaven. Ingår inte i "Alla",
+     * och ledtrådar för bokstavskort hämtas bara bland bokstavskorten (och omvänt).
+     */
+    public static final String LETTERS = "LETTERS";
+
     public static final String OTHER = "OTHER";
 
     @Id

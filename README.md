@@ -63,6 +63,14 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
   🚗 Fordon, 🧸 Leksaker, 🔢 Siffror (NOLL–TIO), 🚩 Flaggor (de nordiska länderna), 👨‍👩‍👧 Familj, 👫 Kompisar,
   🖐️ Kroppsdelar, 🧚 Sagofigurer, 🎨 Färger, 👕 Kläder, 🔷 Former, ✨ Övrigt och 🧒 Speldeltagare (se nedan). Under ⚙️ → *Kategorier* väljer spelaren en eller flera
   kategorier, eller *Alla* (default). Valda kategorier visas som symboler överst i spelet.
+- **Bokstäver** 🔤 (för de yngsta, t.ex. 3-åringar): en specialkategori där varje kort är en enda bokstav och bilden är
+  något som börjar på bokstaven (B = ⚽ boll, H = 🏠 hus, S = ☀️ sol). Ett kort per svensk bokstav A–Ö, nivå 1 och 2;
+  Å, Ä, Ö och Y finns bara på svenska. I textläge visas bokstaven och ledtråden är bilder; i symbolläge visas bilden och
+  ledtråden är bokstäver. Ledtrådarna hämtas bara bland bokstavskorten, så alternativen har alltid olika
+  begynnelsebokstäver, och bokstavskort blandas aldrig in i ledtrådar för vanliga kort. Kategorin ingår inte i *Alla*
+  utan väljs uttryckligen. Ett skrivet svar måste vara exakt rätt bokstav; ett talat svar godkänns också när barnet
+  säger bokstavens namn ("be", "ess"). Undantag: X har en röntgenbild (X-ray), eftersom det inte finns någon emoji för
+  xylofon – ladda gärna upp ett eget foto på kortet.
 - **Speldeltagare** 🧒: varje barn får automatiskt ett kort med sitt namn (versaler, samma ord på svenska och engelska)
   och sitt foto eller sin figur, på alla nivåer 1–5. Korten följer spelarna: ny spelare → nytt kort, byte av namn,
   figur eller foto → kortet ändras, spelaren tas bort → kortet försvinner (`card.player_id`, `PlayerCardService`).
