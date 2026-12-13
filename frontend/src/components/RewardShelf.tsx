@@ -18,9 +18,9 @@ const MOTIONS: Record<string, string> = {
   '🧸': 'wiggle', '🍭': 'spin', '🎁': 'wiggle',
 }
 
-function place(index: number, image: string): CSSProperties {
-  const [x, y] = SLOTS[index % SLOTS.length]
-  const layer = Math.floor(index / SLOTS.length)
+function place(index: number, image: string, slots: [number, number][] = SLOTS): CSSProperties {
+  const [x, y] = slots[index % slots.length]
+  const layer = Math.floor(index / slots.length)
   const lift = FLYING.has(image) ? 30 : 0
   return {
     left: `${Math.min(96, x + layer * 3)}%`,
@@ -30,6 +30,50 @@ function place(index: number, image: string): CSSProperties {
     '--motion-delay': `${-((index * 0.73) % 3).toFixed(2)}s`,
     '--motion-speed': `${(2.6 + (index % 4) * 0.45).toFixed(2)}s`,
   } as CSSProperties
+}
+
+/** Så många presenter blir en skattkista, och så många skattkistor blir en stor skattkista. */
+export const PER_CHEST = 10
+export const CHESTS_PER_BIG = 10
+
+/**
+ * Presenterna samlas i skattkistor: varje fullt tiotal presenter blir en skattkista och varje fullt tiotal skattkistor
+ * en stor skattkista. Kvar som lösa presenter blir de senaste (antal % 10). Presenterna kommer i den ordning de fåtts.
+ */
+export function packRewards(rewards: Reward[]): { big: number; small: number; loose: Reward[] } {
+  const n = rewards.length
+  const chests = Math.floor(n / PER_CHEST)
+  return {
+    big: Math.floor(chests / CHESTS_PER_BIG),
+    small: chests % CHESTS_PER_BIG,
+    loose: rewards.slice(chests * PER_CHEST),
+  }
+}
+
+/** Platserna för lösa presenter när det finns skattkistor: hörnet nere till vänster lämnas åt kistorna. */
+const SLOTS_BESIDE_CHESTS: [number, number][] = SLOTS.filter(([x, y]) => !(x < 35 && y < 20))
+
+/** Egen ritad skattkista (det finns ingen skattkista bland emojierna). Den stora har guldmynt och glitter på locket. */
+function TreasureChest({ big }: { big?: boolean }) {
+  return (
+    <svg className="chest-svg" viewBox="0 0 32 30" aria-hidden>
+      {big && (
+        <>
+          <circle cx="11" cy="7" r="2.6" fill="#ffd23f" stroke="#b8860b" strokeWidth="0.7" />
+          <circle cx="16" cy="5.5" r="2.8" fill="#ffe066" stroke="#b8860b" strokeWidth="0.7" />
+          <circle cx="21" cy="7" r="2.6" fill="#ffd23f" stroke="#b8860b" strokeWidth="0.7" />
+          <path d="M16 0.5 l0.8 1.8 1.8 0.8 -1.8 0.8 -0.8 1.8 -0.8 -1.8 -1.8 -0.8 1.8 -0.8z" fill="#fff6c2" />
+        </>
+      )}
+      <path d="M2 15 V11 Q16 3 30 11 V15 Z" fill="#a8692c" stroke="#5c3a1a" strokeWidth="1" />
+      <rect x="2" y="14" width="28" height="14" rx="1.8" fill="#8b5524" stroke="#5c3a1a" strokeWidth="1" />
+      <rect x="7" y="8.7" width="3" height="18.8" fill="#f2c230" />
+      <rect x="22" y="8.7" width="3" height="18.8" fill="#f2c230" />
+      <rect x="2.5" y="14" width="27" height="2.6" fill="#f2c230" />
+      <rect x="14" y="14" width="4" height="5.5" rx="1" fill="#ffd84a" stroke="#b8860b" strokeWidth="0.6" />
+      <circle cx="16" cy="16.4" r="0.8" fill="#5c3a1a" />
+    </svg>
+  )
 }
 
 /**
@@ -68,23 +112,40 @@ interface Tapped {
  * Själva världen: himmel, sol, moln som driver, en fågel som ibland flyger förbi, en kulle och presenterna.
  * Varje present rör sig efter sin sort; ett tryck får den att skutta, visar dess namn och låter appen säga det.
  */
-function Scene({ world, rewards, arrivedId, large, onTapReward }: {
+function Scene({ world, rewards, arrivedId, large, onTapReward, chestName, onSay }: {
   world: RewardWorld
   rewards: Reward[]
   arrivedId?: number | null
   large?: boolean
   onTapReward: (r: Reward) => void
+  /** Namn på en skattkista (säg och visa vid tryck), t.ex. "Skattkista: 10 presenter". */
+  chestName: (big: boolean) => string
+  onSay: (text: string) => void
 }) {
   const [tapped, setTapped] = useState<Tapped | null>(null)
   const timer = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
-  const tap = (r: Reward) => {
-    setTapped((t) => ({ id: r.id, n: (t?.n ?? 0) + 1 }))
-    onTapReward(r)
+  const markTapped = (id: number) => {
+    setTapped((t) => ({ id, n: (t?.n ?? 0) + 1 }))
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => setTapped(null), 2200)
   }
+  const tap = (r: Reward) => {
+    markTapped(r.id)
+    onTapReward(r)
+  }
+
+  const { big, small, loose } = packRewards(rewards)
+  const hasChests = big + small > 0
+  // Den senaste presenten fyllde en kista: då är det kistan som studsar in i stället för presenten.
+  const arrivedInChest = !large && arrivedId != null && loose.length === 0 && rewards.at(-1)?.id === arrivedId
+  const newestIsBig = small === 0
+  /** Skattkistor: först de stora, sedan de små, i en rad nere till vänster. Negativa id skiljer dem från presenter. */
+  const chests = [
+    ...Array.from({ length: big }, (_, i) => ({ id: -1000 - i, big: true, newest: arrivedInChest && newestIsBig && i === big - 1 })),
+    ...Array.from({ length: small }, (_, i) => ({ id: -1 - i, big: false, newest: arrivedInChest && !newestIsBig && i === small - 1 })),
+  ]
 
   return (
     <>
@@ -105,13 +166,50 @@ function Scene({ world, rewards, arrivedId, large, onTapReward }: {
           {d.emoji}
         </span>
       ))}
-      {rewards.map((r, i) => {
+      {hasChests && (
+        <span className="scene-chests">
+          {chests.map((c) => {
+            const isTapped = tapped?.id === c.id
+            const name = chestName(c.big)
+            const tapChest = () => {
+              markTapped(c.id)
+              onSay(name)
+            }
+            return (
+              <span
+                key={c.newest ? `${c.id}-new` : c.id}
+                className={`scene-chest ${c.big ? 'big' : ''} ${c.newest ? 'arrive' : ''}`}
+                role="button"
+                tabIndex={0}
+                aria-label={name}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  tapChest()
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    tapChest()
+                  }
+                }}
+              >
+                <span key={isTapped ? `jump-${tapped?.n}` : 'still'} className={isTapped ? 'item-jump' : undefined}>
+                  <TreasureChest big={c.big} />
+                </span>
+                {isTapped && <span className="item-label">{name}</span>}
+              </span>
+            )
+          })}
+        </span>
+      )}
+      {loose.map((r, i) => {
         const isTapped = tapped?.id === r.id
         return (
           <span
             key={r.id === arrivedId && !large ? `${r.id}-new` : r.id}
             className={`scene-item ${r.id === arrivedId && !large ? 'arrive' : ''}`}
-            style={place(i, r.image)}
+            style={place(i, r.image, hasChests ? SLOTS_BESIDE_CHESTS : SLOTS)}
           >
             <span
               className={`item-motion ${MOTIONS[r.image] ?? 'breathe'}`}
@@ -143,11 +241,12 @@ function Scene({ world, rewards, arrivedId, large, onTapReward }: {
 }
 
 /**
- * Barnets presentvärld, en levande trädgård. Stjärnorna ovanför visar hur nära nästa present man är; en ny stjärna
+ * Barnets presentvärld, en levande trädgård. Var tionde present samlas i en skattkista nere till vänster, och tio
+ * skattkistor blir en stor skattkista (se packRewards). Stjärnorna ovanför visar hur nära nästa present man är; en ny stjärna
  * "poppar" när den tänds, och den senaste presenten studsar in när presentrutan stängs. Ett tryck på en present
  * säger dess namn; ett tryck på världen öppnar den i helskärm.
  */
-export function RewardShelf({ world = 'GARDEN', title, closeLabel, rewards, progress, goal, arrivedId, onSayName }: {
+export function RewardShelf({ world = 'GARDEN', title, closeLabel, rewards, progress, goal, arrivedId, onSayName, chestName }: {
   /** Presentvärlden barnet har valt. */
   world?: RewardWorld
   title: string
@@ -159,6 +258,8 @@ export function RewardShelf({ world = 'GARDEN', title, closeLabel, rewards, prog
   arrivedId?: number | null
   /** Säg presentens namn (när barnet trycker på den). */
   onSayName: (name: string) => void
+  /** Namn på en skattkista (liten eller stor), visas och sägs vid tryck. */
+  chestName: (big: boolean) => string
 }) {
   const previous = useRef(progress)
   const grew = progress > previous.current
@@ -193,7 +294,7 @@ export function RewardShelf({ world = 'GARDEN', title, closeLabel, rewards, prog
           if (e.key === 'Enter') setOpen(true)
         }}
       >
-        <Scene world={world} rewards={rewards} arrivedId={arrivedId} onTapReward={tapReward} />
+        <Scene world={world} rewards={rewards} arrivedId={arrivedId} onTapReward={tapReward} chestName={chestName} onSay={onSayName} />
       </div>
 
       {open && (
@@ -206,7 +307,7 @@ export function RewardShelf({ world = 'GARDEN', title, closeLabel, rewards, prog
               </button>
             </div>
             <div className={`reward-scene large world-${world.toLowerCase()}`}>
-              <Scene world={world} rewards={rewards} large onTapReward={tapReward} />
+              <Scene world={world} rewards={rewards} large onTapReward={tapReward} chestName={chestName} onSay={onSayName} />
             </div>
           </div>
         </div>

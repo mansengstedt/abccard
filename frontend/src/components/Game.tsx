@@ -12,7 +12,7 @@ import { LevelStairs } from './LevelStairs'
 import { HintPanel } from './HintPanel'
 import { PlayerAvatar } from './PlayerAvatar'
 import { RewardOverlay } from './RewardOverlay'
-import { RewardShelf } from './RewardShelf'
+import { CHESTS_PER_BIG, PER_CHEST, RewardShelf } from './RewardShelf'
 import { SettingsPanel } from './SettingsPanel'
 import { WordCard } from './WordCard'
 
@@ -966,6 +966,7 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
         title={t.myThings}
         closeLabel={t.done}
         onSayName={(name) => say(name)}
+        chestName={(big) => (big ? t.bigTreasureChest(PER_CHEST * CHESTS_PER_BIG) : t.treasureChest(PER_CHEST))}
         rewards={rewards}
         progress={player.correctSinceReward}
         goal={player.rewardEvery}

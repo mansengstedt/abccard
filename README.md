@@ -130,7 +130,10 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
   i barnets egen värld längst ned (*Min värld*), som barnet väljer under ⚙️ → *Presentvärld*: 🌳 trädgården,
   🐠 havet (bubblor och en fisk), 🚀 rymden (stjärnor, planet och en raket), 🏰 slottet i solnedgång eller
   🌴 djungeln med en papegoja. Varje present får en egen plats och flygande saker (ballong,
-  drake) hamnar högre upp; den nya presenten studsar in när presentrutan stängs. Världen lever: moln driver, en fågel
+  drake) hamnar högre upp; den nya presenten studsar in när presentrutan stängs. **Skattkistor:** var tionde present
+  byts mot en skattkista nere i vänstra hörnet (de tio presenterna försvinner; 20 presenter = två kistor bredvid
+  varandra), och tio skattkistor byts mot en stor skattkista med guldmynt. Ett tryck på en kista säger t.ex.
+  "Skattkista med 10 presenter". Världen lever: moln driver, en fågel
   flyger förbi och varje present rör sig efter sin sort (ballongen guppar, draken vajar, nyckelpigan kryper,
   enhörningen skuttar). Ett tryck på en present får den att skutta, visar namnet (GLASS) och appen säger det; ett
   tryck på världen öppnar den i helskärm. Med reducerad rörelse står allt stilla. Stjärnorna ovanför visar hur nära
