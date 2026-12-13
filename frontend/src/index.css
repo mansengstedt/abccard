@@ -198,6 +198,14 @@ button:disabled { cursor: default; opacity: 0.45; }
 .reward-picture.picture-img { max-width: 200px; }
 @keyframes bounce { 50% { transform: translateY(-14px) rotate(-6deg); } }
 .reward-name { font-size: 1.6rem; font-weight: 900; margin: 0.3rem 0 1.2rem; }
+/* Ny skattkista i presentrutan */
+.reward-chest {
+  display: flex; align-items: center; justify-content: center; gap: 0.6rem; margin: -0.6rem 0 1.2rem;
+  font-size: 1.2rem; font-weight: 900; animation: chest-arrive 0.9s 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.reward-chest .chest-svg { width: 3.4rem; height: auto; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.2)); }
+.reward-chest.big .chest-svg { width: 4.6rem; filter: drop-shadow(0 0 8px rgba(255, 210, 60, 0.9)); }
+@media (prefers-reduced-motion: reduce) { .reward-chest { animation: none; } }
 .confetti span {
   position: absolute; top: -10px; width: 10px; height: 16px; border-radius: 3px; animation: fall 2.2s linear infinite;
 }

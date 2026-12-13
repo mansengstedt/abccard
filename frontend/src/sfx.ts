@@ -62,6 +62,22 @@ export function playWrong(enabled: boolean) {
 }
 
 /** Present: en glad liten melodi (C–E–G–C). */
+/**
+ * Ny skattkista: en kistlock-"duns", en uppåtgående arpeggio och glittrande höga toner. Den stora kistan får ett
+ * längre glitter. Spelas efter present-ljudet.
+ */
+export function playTreasure(enabled: boolean, big: boolean, delay = 0.5) {
+  const ctx = enabled ? audio() : null
+  if (!ctx) return
+  const t = ctx.currentTime + delay
+  tone(ctx, 196, t, 0.18, 'triangle', 0.18) // locket öppnas
+  ;[392, 523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(ctx, f, t + 0.12 + i * 0.07, 0.35, 'sine', 0.11))
+  const sparkles = big ? 10 : 5
+  for (let i = 0; i < sparkles; i++) {
+    tone(ctx, 1568 + ((i * 523) % 1600), t + 0.6 + i * 0.09, 0.22, 'sine', 0.06)
+  }
+}
+
 export function playReward(enabled: boolean) {
   const ctx = enabled ? audio() : null
   if (!ctx) return

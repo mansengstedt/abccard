@@ -50,11 +50,17 @@ export function packRewards(rewards: Reward[]): { big: number; small: number; lo
   }
 }
 
+/** Vilken kista (om någon) som blir full när barnet har fått totalt {@code total} presenter. */
+export function chestFilledAt(total: number): 'small' | 'big' | null {
+  if (total <= 0 || total % PER_CHEST !== 0) return null
+  return total % (PER_CHEST * CHESTS_PER_BIG) === 0 ? 'big' : 'small'
+}
+
 /** Platserna för lösa presenter när det finns skattkistor: hörnet nere till vänster lämnas åt kistorna. */
 const SLOTS_BESIDE_CHESTS: [number, number][] = SLOTS.filter(([x, y]) => !(x < 35 && y < 20))
 
 /** Egen ritad skattkista (det finns ingen skattkista bland emojierna). Den stora har guldmynt och glitter på locket. */
-function TreasureChest({ big }: { big?: boolean }) {
+export function TreasureChest({ big }: { big?: boolean }) {
   return (
     <svg className="chest-svg" viewBox="0 0 32 30" aria-hidden>
       {big && (

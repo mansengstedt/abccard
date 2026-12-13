@@ -1,10 +1,14 @@
 import type { Reward } from '../types'
 import { Picture } from './Picture'
+import { TreasureChest } from './RewardShelf'
 
-export function RewardOverlay({ reward, title, buttonText, onClose }: {
+/** Presentrutan. När presenten fyller en skattkista visas även kistan (liten eller stor) under presenten. */
+export function RewardOverlay({ reward, title, buttonText, chest = null, chestText, onClose }: {
   reward: Reward
   title: string
   buttonText: string
+  chest?: 'small' | 'big' | null
+  chestText?: string
   onClose: () => void
 }) {
   return (
@@ -18,6 +22,12 @@ export function RewardOverlay({ reward, title, buttonText, onClose }: {
         <h2>{title}</h2>
         <Picture value={reward.image} alt={reward.name} className="reward-picture" />
         <p className="reward-name">{reward.name}</p>
+        {chest && (
+          <div className={`reward-chest ${chest}`}>
+            <TreasureChest big={chest === 'big'} />
+            <span>{chestText}</span>
+          </div>
+        )}
         <button className="btn primary big" onClick={onClose}>
           {buttonText}
         </button>

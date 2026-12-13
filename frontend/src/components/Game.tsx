@@ -4,7 +4,7 @@ import { pick, texts } from '../i18n'
 import { letterSound, speakAndWait, isSpeechRecognitionSupported, speechRecognitionProblem, listenOnce, ListenError, speak, stopSpeaking, vibrate, type Listening } from '../speech'
 import type { Card, CardMode, Category, HintOption, InputMode, Player, PlayerUpdate, Reward } from '../types'
 import { FEATURES } from '../features'
-import { playCorrect, playReward, playWrong } from '../sfx'
+import { playCorrect, playReward, playTreasure, playWrong } from '../sfx'
 import { AbcIcon } from './AbcIcon'
 import { CategoryIcons } from './CategoryIcons'
 import { SoundButton } from './SoundButton'
@@ -12,7 +12,7 @@ import { LevelStairs } from './LevelStairs'
 import { HintPanel } from './HintPanel'
 import { PlayerAvatar } from './PlayerAvatar'
 import { RewardOverlay } from './RewardOverlay'
-import { CHESTS_PER_BIG, PER_CHEST, RewardShelf } from './RewardShelf'
+import { CHESTS_PER_BIG, PER_CHEST, RewardShelf, chestFilledAt } from './RewardShelf'
 import { SettingsPanel } from './SettingsPanel'
 import { WordCard } from './WordCard'
 
@@ -62,6 +62,8 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
   const [busy, setBusy] = useState(false)
   const [reward, setReward] = useState<Reward | null>(null)
   const [rewards, setRewards] = useState<Reward[]>([])
+  /** Presenten som just visas fyllde en skattkista (liten eller stor), annars null. */
+  const [rewardChest, setRewardChest] = useState<'small' | 'big' | null>(null)
   /** Presenten som just kom till presentvärlden (studsar in när presentrutan stängs). */
   const [arrivedId, setArrivedId] = useState<number | null>(null)
   const [showSettings, setShowSettings] = useState(false)
@@ -635,9 +637,14 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
         const speakPraise = spoken ? sayToVoice : say
         if (result.reward) {
           const earned = result.reward
+          // Fyller presenten en skattkista (var tionde present, var hundrade blir en stor kista)? Då nämns kistan.
+          const chest = chestFilledAt(rewards.length + 1)
           setRewards((r) => [...r, earned])
+          setRewardChest(chest)
           playReward(player.soundEnabled)
-          speakPraise(`${praise} ${t.rewardPhrase(earned.name)}`)
+          if (chest) playTreasure(player.soundEnabled, chest === 'big')
+          const rewardText = chest === 'big' ? t.bigChestPhrase : chest === 'small' ? t.chestPhrase : t.rewardPhrase(earned.name)
+          speakPraise(`${praise} ${rewardText}`)
           timer.current = window.setTimeout(() => setReward(earned), 1200)
         } else {
           speakPraise(praise)
@@ -994,7 +1001,16 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
         arrivedId={arrivedId}
       />
 
-      {reward && <RewardOverlay reward={reward} title={t.rewardTitle} buttonText={t.keep} onClose={closeReward} />}
+      {reward && (
+        <RewardOverlay
+          reward={reward}
+          title={t.rewardTitle}
+          buttonText={t.keep}
+          chest={rewardChest}
+          chestText={rewardChest === 'big' ? t.newBigChest : t.newChest}
+          onClose={closeReward}
+        />
+      )}
       {guideStep !== null && (
         <div className="guide-bubble" role="dialog" aria-live="polite">
           <span className="guide-hand" aria-hidden>
