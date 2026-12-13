@@ -7,15 +7,19 @@ import com.ment.abccard.repository.CardRepository;
 import com.ment.abccard.web.dto.CardAdminDto;
 import com.ment.abccard.web.dto.CardImportRequest;
 import com.ment.abccard.web.dto.CardUpdateRequest;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 
 /** Administration av kort: lista, ladda in, ändra, ta bort och koppla foto. */
+@Slf4j
 @Service
 @Transactional
 public class CardService {
@@ -58,7 +62,10 @@ public class CardService {
     }
 
     public void delete(Long id) {
-        cards.delete(getEditable(id));
+        Card card = getEditable(id);
+        String description = describe(card);
+        cards.delete(card);
+        log.info("Kort borttaget: id={}, {}", id, description);
     }
 
     /** Koppla ett foto till kortet. Fotot visas i stället för emojin, både på baksidan och som ledtråd. */
@@ -100,7 +107,19 @@ public class CardService {
         if (card.getTexts().isEmpty()) {
             throw new IllegalArgumentException("Kortet måste ha minst ett ord");
         }
-        return CardAdminDto.from(cards.save(card));
+        Card saved = cards.save(card);
+        log.info("Kort skapat: id={}, {}", saved.getId(), describe(saved));
+        return CardAdminDto.from(saved);
+    }
+
+    /** Kortets innehåll för loggen, t.ex. {@code kategori=NATURE, symbol=☀️, nivåer=[1, 2], ord={sv=SOL, en=SUN}}. */
+    private static String describe(Card card) {
+        Map<String, String> words = new TreeMap<>(Comparator.reverseOrder());
+        card.getTexts().forEach(t -> words.put(t.getLanguage(), t.getWord()));
+        return "kategori=" + (card.getCategory() == null ? null : card.getCategory().getCode())
+                + ", symbol=" + card.getImage()
+                + ", nivåer=" + card.getLevels()
+                + ", ord=" + words;
     }
 
     /** Spelarkort ändras via spelaren (namn, figur, foto), inte i kortadministrationen. */

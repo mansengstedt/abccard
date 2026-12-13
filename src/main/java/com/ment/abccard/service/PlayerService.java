@@ -9,6 +9,7 @@ import com.ment.abccard.security.AccessGuard;
 import com.ment.abccard.web.dto.PlayerDto;
 import com.ment.abccard.web.dto.PlayerSettingsRequest;
 import com.ment.abccard.web.dto.RewardDto;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
+@Slf4j
 @Service
 @Transactional
 public class PlayerService {
@@ -54,6 +56,7 @@ public class PlayerService {
         setPhoto(p, photo, photoContentType);
         Player saved = players.save(p);
         playerCards.sync(saved, true);
+        log.info("Ny spelare skapad: id={}, namn='{}', foto={}", saved.getId(), saved.getName(), photo != null);
         return PlayerDto.from(saved);
     }
 
@@ -125,6 +128,8 @@ public class PlayerService {
             throw new ConflictException("Den sista administratören kan inte tas bort");
         }
         players.delete(p);
+        log.info("Spelare borttagen: id={}, namn='{}', roll={}, av administratör id={}",
+                p.getId(), p.getName(), p.getRole(), access.currentAdminId().orElse(null));
     }
 
     @Transactional(readOnly = true)

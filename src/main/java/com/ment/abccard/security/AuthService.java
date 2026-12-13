@@ -7,6 +7,7 @@ import com.ment.abccard.service.UnauthorizedException;
 import com.ment.abccard.web.dto.PlayerDto;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
@@ -21,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
+@Slf4j
 @Service
 public class AuthService {
 
@@ -49,9 +51,11 @@ public class AuthService {
         try {
             user = userDetailsService.loadUserByUsername(String.valueOf(playerId));
         } catch (UsernameNotFoundException e) {
+            log.warn("Misslyckad admininloggning: id={} är ingen administratör", playerId);
             throw new UnauthorizedException(WRONG_CREDENTIALS);
         }
         if (!passwordEncoder.matches(password, user.getPassword())) {
+            log.warn("Misslyckad admininloggning: fel lösenord för id={}", playerId);
             throw new UnauthorizedException(WRONG_CREDENTIALS);
         }
         // Nytt sessions-id vid inloggning (skydd mot session fixation).
@@ -63,7 +67,9 @@ public class AuthService {
         context.setAuthentication(auth);
         SecurityContextHolder.setContext(context);
         securityContextRepository.saveContext(context, request, response);
-        return players.findById(playerId).map(PlayerDto::from).orElseThrow();
+        PlayerDto admin = players.findById(playerId).map(PlayerDto::from).orElseThrow();
+        log.info("Administratör inloggad: id={}, namn='{}'", admin.id(), admin.name());
+        return admin;
     }
 
     @Transactional(readOnly = true)

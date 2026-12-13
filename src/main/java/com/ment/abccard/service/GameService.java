@@ -20,6 +20,7 @@ import com.ment.abccard.web.dto.AnswerResult;
 import com.ment.abccard.web.dto.CardDto;
 import com.ment.abccard.web.dto.HintOptionDto;
 import com.ment.abccard.web.dto.RewardDto;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,6 +37,7 @@ import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
 
+@Slf4j
 @Service
 @Transactional
 public class GameService {
@@ -234,11 +236,15 @@ public class GameService {
                 .orElseThrow(() -> new NotFoundException("Kort " + req.cardId() + " finns inte för språk " + req.language()));
 
         boolean correct;
+        // Hur barnet svarade och vad det svarade, för loggen.
+        String given;
         List<String> spoken = spokenAlternatives(req);
         int tolerance = settings.speechMaxDistance();
         if (req.selectedCardId() != null) {
             correct = req.selectedCardId().equals(req.cardId());
+            given = "klick på kort " + req.selectedCardId();
         } else if (req.typedText() != null) {
+            given = "skrivet '" + req.typedText() + "'";
             // Ord med högst två bokstäver (t.ex. ett bokstavskort "B") kräver exakt svar: en avvikelse på en bokstav
             // skulle annars godkänna vilken bokstav som helst.
             int typedTolerance = WordMatcher.normalize(card.getWord()).length() <= 2 ? 0 : tolerance;
@@ -246,11 +252,14 @@ public class GameService {
                     || WordMatcher.matches(req.typedText(), card.getWord(), typedTolerance);
         } else if (!spoken.isEmpty()) {
             correct = SpokenAnswerMatcher.matches(spoken, card.getWord(), req.language(), tolerance);
+            given = "talat " + spoken;
         } else {
             throw new IllegalArgumentException("selectedCardId, typedText eller spokenAlternatives måste anges");
         }
 
         if (req.playerId() == null) {
+            log.info("Svar utan spelare: kort {} '{}' ({}), {} → {}",
+                    req.cardId(), card.getWord(), req.language(), given, correct ? "rätt" : "fel");
             return new AnswerResult(correct, 0, 0, null);
         }
         Player player = players.findById(req.playerId())
@@ -272,6 +281,12 @@ public class GameService {
                 earned = awardRandomReward(player, req.language());
             }
         }
+        log.info("Svar: spelare {} '{}', kort {} '{}' ({}), {} → {}{}, kortet totalt {} rätt/{} fel, stjärnor {}/{}{}",
+                player.getId(), player.getName(), req.cardId(), card.getWord(), req.language(), given,
+                correct ? "rätt" : "fel", counts ? "" : " (redan klarat, räknas inte)",
+                cardProgress.getCorrect(), cardProgress.getWrong(),
+                player.getCorrectSinceReward(), player.getRewardEvery(),
+                earned == null ? "" : ", present: " + earned.name());
         return new AnswerResult(correct, player.getCorrectSinceReward(), player.getRewardEvery(), earned);
     }
 
