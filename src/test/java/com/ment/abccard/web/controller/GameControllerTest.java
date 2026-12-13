@@ -42,7 +42,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(SecurityConfig.class)
 class GameControllerTest {
 
-    private static final CardDto SOL = new CardDto(1L, List.of(1, 2), "sv", "SOL", "☀️");
+    private static final CardDto SOL = new CardDto(1L, List.of(1, 2), "sv", "SOL", "☀️", "NATURE");
 
     @Autowired
     MockMvc mvc;
@@ -62,6 +62,7 @@ class GameControllerTest {
                         .param("categories", "ANIMALS").param("categories", "FRUIT"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.word").value("SOL"))
+                .andExpect(jsonPath("$.category").value("NATURE"))
                 .andExpect(jsonPath("$.levels[1]").value(2));
     }
 

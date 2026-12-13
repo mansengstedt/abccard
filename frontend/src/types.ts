@@ -33,10 +33,12 @@ export interface Player {
   playFrontSeconds: number
   playBackSeconds: number
   rewardWorld: RewardWorld
+  /** Kortets kategori visas uppe i vänstra hörnet på kortet (av/på med långt tryck där). */
+  showCardCategory: boolean
 }
 
 export type PlayerUpdate = Partial<
-  Pick<Player, 'name' | 'avatar' | 'language' | 'level' | 'soundEnabled' | 'inputMode' | 'rewardEvery' | 'categories' | 'cardMode' | 'cardOrder' | 'playFrontSeconds' | 'playBackSeconds' | 'rewardWorld'>
+  Pick<Player, 'name' | 'avatar' | 'language' | 'level' | 'soundEnabled' | 'inputMode' | 'rewardEvery' | 'categories' | 'cardMode' | 'cardOrder' | 'playFrontSeconds' | 'playBackSeconds' | 'rewardWorld' | 'showCardCategory'>
 >
 
 export interface Card {
@@ -46,6 +48,8 @@ export interface Card {
   language: Language
   word: string
   image: string
+  /** Kategorikod, t.ex. ANIMALS (visas som symbol i kortets hörn). */
+  category?: string | null
 }
 
 /** Bild i TEXT-läge, ord i SYMBOL-läge. */

@@ -26,5 +26,6 @@ public record PlayerSettingsRequest(
         CardOrder cardOrder,
         @Min(1) @Max(30) Integer playFrontSeconds,
         @Min(1) @Max(30) Integer playBackSeconds,
-        RewardWorld rewardWorld) {
+        RewardWorld rewardWorld,
+        Boolean showCardCategory) {
 }

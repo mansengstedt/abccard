@@ -123,6 +123,19 @@ class PlayerControllerTest {
     }
 
     @Test
+    void updateShowCardCategory() throws Exception {
+        when(service.update(eq(1L), any())).thenReturn(TestData.player(1, "Ella"));
+
+        mvc.perform(put("/api/players/1").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"showCardCategory\":false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.showCardCategory").value(true));
+
+        verify(service).update(eq(1L), argThat((PlayerSettingsRequest r) -> Boolean.FALSE.equals(r.showCardCategory())));
+    }
+
+    @Test
     void updateRewardWorld() throws Exception {
         when(service.update(eq(1L), any())).thenReturn(TestData.player(1, "Ella"));
 

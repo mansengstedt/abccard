@@ -72,6 +72,7 @@ public class PlayerService {
         if (req.playFrontSeconds() != null) p.setPlayFrontSeconds(req.playFrontSeconds());
         if (req.playBackSeconds() != null) p.setPlayBackSeconds(req.playBackSeconds());
         if (req.rewardWorld() != null) p.setRewardWorld(req.rewardWorld());
+        if (req.showCardCategory() != null) p.setShowCardCategory(req.showCardCategory());
         if (req.rewardEvery() != null) {
             p.setRewardEvery(req.rewardEvery());
             p.setCorrectSinceReward(0);

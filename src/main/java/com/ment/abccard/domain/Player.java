@@ -78,6 +78,10 @@ public class Player {
     @Column(name = "reward_world", nullable = false, length = 10)
     private RewardWorld rewardWorld = RewardWorld.GARDEN;
 
+    /** Visa kortets kategori (symbol) uppe i vänstra hörnet på kortet. */
+    @Column(name = "show_card_category", nullable = false)
+    private boolean showCardCategory = true;
+
     /** Lösenordshash (bara för administratörer). */
     @Column(name = "password_hash")
     private String passwordHash;

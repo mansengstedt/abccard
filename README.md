@@ -155,6 +155,7 @@ krockar därför inte:
 | Svep åt vänster | ➡️ nästa kort | Minst 50 px inom 0,8 s. Kortet följer fingret. |
 | Svep åt höger | ⬅️ föregående kort | Trögt (och utan verkan) om det inte finns något föregående kort. |
 | Långt tryck (0,6 s) | ▶/■ spela upp/stoppa | En ring fylls medan fingret hålls stilla; rör sig fingret > 10 px avbryts det. |
+| Långt tryck uppe till vänster | – | Döljer kortets kategorisymbol (t.ex. 🐾). Är den dold finns ett osynligt tryckområde kvar på samma plats: långt tryck där visar den igen. Gäller alla kort, både text- och symbolläge, och sparas på spelaren. Med mus: håll musknappen i hörnet. |
 | Svep uppåt | 💡 visa ledtråd | En 💡 syns under kortet medan det dras uppåt. |
 | Svep nedåt | – | Döljer ledtrådarna igen. |
 
@@ -299,7 +300,7 @@ Bra att veta:
 
 ## Datamodell
 
-- `player` – namn, foto (bytea) eller emoji-avatar, roll (`PLAYER`/`ADMIN`), lösenordshash (admin), språk, nivå, kortläge (`TEXT`/`SYMBOL`), ordning (`RANDOM`/`SORTED`), presentvärld (`GARDEN`/`SEA`/`SPACE`/`CASTLE`/`JUNGLE`), uppspelningstider (sekunder), ljud, svarsläge (`CLICK`/`VOICE`/`BOTH`), belöningsintervall
+- `player` – namn, foto (bytea) eller emoji-avatar, roll (`PLAYER`/`ADMIN`), lösenordshash (admin), språk, nivå, kortläge (`TEXT`/`SYMBOL`), ordning (`RANDOM`/`SORTED`), presentvärld (`GARDEN`/`SEA`/`SPACE`/`CASTLE`/`JUNGLE`), uppspelningstider (sekunder), kategorisymbol på kortet (`show_card_category`), ljud, svarsläge (`CLICK`/`VOICE`/`BOTH`), belöningsintervall
 - `card` – kategori, emoji/bild-URL och `photo_updated_at` (satt när foto finns)
 - `card_level` – nivåerna (1–5) ett kort ingår i; ett kort kan ha flera
 - `card_photo` – uppladdat foto per kort (egen tabell så att bilddata inte läses i onödan)

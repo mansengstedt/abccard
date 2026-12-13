@@ -94,6 +94,8 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
   const longPressTimer = useRef<number | undefined>(undefined)
   const longPressFired = useRef(false)
   const [pressing, setPressing] = useState(false)
+  /** Ett långt tryck pågår i kortets kategorihörn (uppe till vänster). */
+  const [categoryPressing, setCategoryPressing] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const mode: CardMode = player.cardMode ?? 'TEXT'
   const order = player.cardOrder ?? 'RANDOM'
@@ -238,6 +240,15 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
     window.clearTimeout(longPressTimer.current)
     longPressTimer.current = undefined
     setPressing(false)
+    setCategoryPressing(false)
+  }
+
+  /** Visas kortets kategori i hörnet? Långt tryck i hörnet slår av/på (sparas på spelaren, gäller alla kort). */
+  const showCardCategory = player.showCardCategory ?? true
+  const toggleCardCategory = () => {
+    // Klicket som följer efter det långa trycket ska inte vända kortet.
+    longPressFired.current = true
+    void onUpdatePlayer({ showCardCategory: !showCardCategory })
   }
 
   const onTouchStart = (e: React.TouchEvent) => {
@@ -246,13 +257,18 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
     const touch = e.touches[0]
     swipeStart.current = { x: touch.clientX, y: touch.clientY, t: Date.now(), horizontal: null }
     longPressFired.current = false
-    setPressing(true)
+    // Långt tryck i kategorihörnet (uppe till vänster) slår av/på kategorivisningen i stället för uppspelningen.
+    const inCategoryCorner = !!(e.target as Element | null)?.closest?.('[data-category-zone]')
+    setPressing(!inCategoryCorner)
+    setCategoryPressing(inCategoryCorner)
     longPressTimer.current = window.setTimeout(() => {
       longPressTimer.current = undefined
       longPressFired.current = true
       setPressing(false)
+      setCategoryPressing(false)
       vibrate(30)
-      togglePlaying()
+      if (inCategoryCorner) toggleCardCategory()
+      else togglePlaying()
     }, LONG_PRESS_MS)
   }
 
@@ -823,6 +839,11 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
                   onLetter={sayLetter}
                   onSoundOut={() => void soundOut()}
                   soundOutLabel={t.soundOut}
+                  category={categories.find((c) => c.code === card.category) ?? null}
+                  showCategory={showCardCategory}
+                  categoryPressing={categoryPressing}
+                  onCategoryHold={toggleCardCategory}
+                  categoryLabel={showCardCategory ? t.holdToHideCategory : t.holdToShowCategory}
                 />
               </div>
               </div>

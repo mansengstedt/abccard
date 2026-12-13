@@ -31,7 +31,9 @@ public record PlayerDto(
         int playFrontSeconds,
         int playBackSeconds,
         /** Presentvärlden barnet har valt. */
-        RewardWorld rewardWorld) {
+        RewardWorld rewardWorld,
+        /** Kortets kategori visas uppe i vänstra hörnet på kortet. */
+        boolean showCardCategory) {
 
     public static PlayerDto from(Player p) {
         return new PlayerDto(p.getId(), p.getName(), p.getAvatar(), p.hasPhoto(), p.getLanguage(), p.getLevel(),
@@ -44,6 +46,7 @@ public record PlayerDto(
                 p.getCardOrder(),
                 p.getPlayFrontSeconds(),
                 p.getPlayBackSeconds(),
-                p.getRewardWorld());
+                p.getRewardWorld(),
+                p.isShowCardCategory());
     }
 }
