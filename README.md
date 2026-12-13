@@ -30,7 +30,10 @@ npm run dev          # http://localhost:5173  (proxar /api till :8199)
 `http://<datorns-ip>:5173`. Obs: taligenkänning i webbläsare kräver https (eller localhost) – använd
 ngrok för det, se [Spela via ngrok](#spela-via-ngrok).
 
-Swagger UI: http://localhost:8199/swagger-ui.html
+Swagger UI: http://localhost:8199/swagger-ui.html (OpenAPI-JSON: http://localhost:8199/v3/api-docs). Alla anrop är
+dokumenterade på svenska, grupperade som Inloggning, Inställningar, Kategorier, Kort, Spel och Spelare. Anrop som
+ändrar något kräver CSRF-token: kör först `GET /api/auth/me`, därefter skickar Swagger UI headern `X-XSRF-TOKEN`
+automatiskt. Kortändringar och borttagning av spelare kräver dessutom inloggad administratör (`POST /api/auth/login`).
 
 ### Administratör
 

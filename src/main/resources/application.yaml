@@ -32,6 +32,16 @@ spring:
     compose:
       lifecycle-management: start-only
 
+springdoc:
+  swagger-ui:
+    # Swagger UI läser cookien XSRF-TOKEN och skickar den i headern X-XSRF-TOKEN vid POST/PUT/DELETE
+    # (kör GET /api/auth/me först så att cookien finns). Annars nekas alla ändringar med 403.
+    csrf:
+      enabled: true
+    # Grupperna (taggarna) i bokstavsordning, anropen sorterade på HTTP-metod.
+    tags-sorter: alpha
+    operations-sorter: method
+
 abccard:
   # Tillåtna origins för frontend under utveckling (Vite)
   cors-origins: http://localhost:5173,http://127.0.0.1:5173
