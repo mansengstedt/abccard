@@ -19,6 +19,11 @@ public interface CardTextRepository extends JpaRepository<CardText, Long> {
     List<CardText> findByLanguageAndLevelAndCategories(@Param("language") String language, @Param("level") int level,
                                                        @Param("categories") Collection<String> categories);
 
+    /** Antal kort per kategorikod för språk och nivå: rader med [kod, antal]. Samma urval som nästa kort. */
+    @Query("select c.category.code, count(t) from CardText t join t.card c where t.language = :language "
+            + "and :level member of c.levels group by c.category.code")
+    List<Object[]> countByCategory(@Param("language") String language, @Param("level") int level);
+
     @Query("select t from CardText t join fetch t.card c join fetch c.category where t.language = :language")
     List<CardText> findByLanguage(@Param("language") String language);
 

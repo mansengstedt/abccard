@@ -14,6 +14,7 @@ import jakarta.validation.constraints.Pattern;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/game")
@@ -38,6 +39,13 @@ public class GameController {
     public CardDto next(@Valid @RequestBody NextCardRequest request) {
         return service.nextCard(request.language(), request.level(), request.excludeCardId(), request.categories(),
                 request.shownCounts(), request.order(), request.playerId());
+    }
+
+    /** Antal kort per kategorikod för språk och nivå, t.ex. {"ANIMALS": 12, "PAW_PATROL": 7}. */
+    @GetMapping("/counts")
+    public Map<String, Long> counts(@RequestParam @Pattern(regexp = "sv|en") String language,
+                                    @RequestParam @Min(1) @Max(5) int level) {
+        return service.cardCounts(language, level);
     }
 
     @GetMapping("/cards/{cardId}/hint")

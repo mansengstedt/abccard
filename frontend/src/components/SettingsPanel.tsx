@@ -174,24 +174,30 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
           </div>
         </div>
 
-        {/* Uppspelning (▶): hur länge kortet och det vända kortet visas */}
         <div className="setting">
-          <span>{t.playTimes}</span>
-          <div className="play-times">
-            <SecondsStepper
-              label={t.playFront}
-              icon="🃏"
-              value={player.playFrontSeconds ?? 3}
-              t={t}
-              onChange={(v) => onChange({ playFrontSeconds: v })}
-            />
-            <SecondsStepper
-              label={t.playBack}
-              icon="🔄"
-              value={player.playBackSeconds ?? 2}
-              t={t}
-              onChange={(v) => onChange({ playBackSeconds: v })}
-            />
+          <span>{t.rewardEvery}</span>
+          <div className="reward-row">
+            <div className="segmented nowrap">
+              {REWARD_OPTIONS.map((n) => (
+                <button
+                  key={n}
+                  className={player.rewardEvery === n ? 'active' : ''}
+                  onClick={() => onChange({ rewardEvery: n })}
+                >
+                  {n === 0 ? t.off : n}
+                </button>
+              ))}
+            </div>
+            {(rewardCount > 0 || player.correctSinceReward > 0) && (
+              <button
+                className="btn secondary small reset-rewards"
+                aria-label={t.resetRewards}
+                title={t.resetRewards}
+                onClick={() => confirmUpper(t.confirmResetRewards(player.name, rewardCount)) && onResetRewards()}
+              >
+                🗑️ {rewardCount}
+              </button>
+            )}
           </div>
         </div>
 
@@ -231,56 +237,6 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
           </div>
         </div>
 
-        <div className="setting inline">
-          <span>{t.sound}</span>
-          <div className="segmented">
-            <button
-              className={player.soundEnabled ? 'active' : ''}
-              aria-label={t.sound}
-              onClick={() => onChange({ soundEnabled: true })}
-            >
-              🔊
-            </button>
-            <button className={!player.soundEnabled ? 'active' : ''} onClick={() => onChange({ soundEnabled: false })}>
-              🔇
-            </button>
-          </div>
-        </div>
-
-        {player.soundEnabled && (
-          <div className="setting">
-            <span>{t.voice}</span>
-            <VoicePicker t={t} language={player.language} />
-          </div>
-        )}
-
-        <div className="setting">
-          <span>{t.rewardEvery}</span>
-          <div className="reward-row">
-            <div className="segmented nowrap">
-              {REWARD_OPTIONS.map((n) => (
-                <button
-                  key={n}
-                  className={player.rewardEvery === n ? 'active' : ''}
-                  onClick={() => onChange({ rewardEvery: n })}
-                >
-                  {n === 0 ? t.off : n}
-                </button>
-              ))}
-            </div>
-            {(rewardCount > 0 || player.correctSinceReward > 0) && (
-              <button
-                className="btn secondary small reset-rewards"
-                aria-label={t.resetRewards}
-                title={t.resetRewards}
-                onClick={() => confirmUpper(t.confirmResetRewards(player.name, rewardCount)) && onResetRewards()}
-              >
-                🗑️ {rewardCount}
-              </button>
-            )}
-          </div>
-        </div>
-
         {/* Alla tre svarssätt på samma rad; tal är inte klart än */}
         <div className="setting">
           <span>{t.answerWith}</span>
@@ -305,6 +261,50 @@ export function SettingsPanel({ t, player, categories, onChange, onChangePicture
           {player.inputMode !== 'CLICK' && (
             <small className="voice-note">{voiceSupported ? t.voiceHelp : speechRecognitionProblem() === 'insecure' ? t.voiceNeedsHttps : speechRecognitionProblem() === 'ios-browser' ? t.voiceUseSafari : t.voiceUnsupported}</small>
           )}
+        </div>
+
+        <div className="setting inline">
+          <span>{t.sound}</span>
+          <div className="segmented">
+            <button
+              className={player.soundEnabled ? 'active' : ''}
+              aria-label={t.sound}
+              onClick={() => onChange({ soundEnabled: true })}
+            >
+              🔊
+            </button>
+            <button className={!player.soundEnabled ? 'active' : ''} onClick={() => onChange({ soundEnabled: false })}>
+              🔇
+            </button>
+          </div>
+        </div>
+
+        {player.soundEnabled && (
+          <div className="setting">
+            <span>{t.voice}</span>
+            <VoicePicker t={t} language={player.language} />
+          </div>
+        )}
+
+        {/* Uppspelning (▶): hur länge kortet och det vända kortet visas */}
+        <div className="setting">
+          <span>{t.playTimes}</span>
+          <div className="play-times">
+            <SecondsStepper
+              label={t.playFront}
+              icon="🃏"
+              value={player.playFrontSeconds ?? 3}
+              t={t}
+              onChange={(v) => onChange({ playFrontSeconds: v })}
+            />
+            <SecondsStepper
+              label={t.playBack}
+              icon="🔄"
+              value={player.playBackSeconds ?? 2}
+              t={t}
+              onChange={(v) => onChange({ playBackSeconds: v })}
+            />
+          </div>
         </div>
 
         <div className="settings-footer">

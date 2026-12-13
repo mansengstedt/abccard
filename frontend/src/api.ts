@@ -89,6 +89,9 @@ export const api = {
   resetRewards: (id: number) => request<Player>(`/players/${id}/rewards`, { method: 'DELETE' }),
 
   categories: (language: Language) => request<Category[]>(`/categories?language=${language}`),
+  /** Antal kort per kategorikod för språk och nivå; kategorier utan kort saknas. */
+  cardCounts: (language: Language, level: number) =>
+    request<Record<string, number>>(`/game/counts?language=${language}&level=${level}`),
 
   /**
    * Nästa kort. shownCounts (kort-id → antal visningar i sessionen) gör att ofta visade kort får

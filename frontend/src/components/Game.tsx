@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { api, ApiError } from '../api'
 import { pick, texts } from '../i18n'
 import { letterSound, speakAndWait, isSpeechRecognitionSupported, speechRecognitionProblem, listenOnce, ListenError, speak, stopSpeaking, vibrate, type Listening } from '../speech'
-import type { Card, CardMode, Category, HintOption, Player, PlayerUpdate, Reward } from '../types'
+import type { Card, CardMode, Category, HintOption, InputMode, Player, PlayerUpdate, Reward } from '../types'
 import { FEATURES } from '../features'
 import { playCorrect, playReward, playWrong } from '../sfx'
 import { AbcIcon } from './AbcIcon'
 import { CategoryIcons } from './CategoryIcons'
+import { SoundButton } from './SoundButton'
 import { LevelStairs } from './LevelStairs'
 import { HintPanel } from './HintPanel'
 import { PlayerAvatar } from './PlayerAvatar'
@@ -129,6 +130,18 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
     (text: string) => speak(text, player.language, player.soundEnabled),
     [player.language, player.soundEnabled],
   )
+
+  /** Antal kort per kategori på vald nivå (siffrorna vid kategorisymbolerna och i kategorimenyn); hämtas om när språk eller nivå byts. */
+  const [cardCounts, setCardCounts] = useState<Record<string, number> | null>(null)
+  useEffect(() => {
+    let current = true
+    api.cardCounts(player.language, player.level)
+      .then((counts) => current && setCardCounts(counts))
+      .catch(() => current && setCardCounts(null))
+    return () => {
+      current = false
+    }
+  }, [player.language, player.level])
 
   // Sträng som beroende, så att ett nytt kort bara hämtas när urvalet faktiskt ändras.
   const categoryKey = player.categories.join(',')
@@ -360,6 +373,25 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
           setListening(false)
         }
       })
+  }
+
+  /** Varför tal inte fungerar här (null = det fungerar); visas i snabbmenyn "Svara med". */
+  const voiceNote = voiceSupported
+    ? null
+    : speechRecognitionProblem() === 'insecure'
+      ? t.voiceNeedsHttps
+      : speechRecognitionProblem() === 'ios-browser'
+        ? t.voiceUseSafari
+        : t.voiceUnsupported
+
+  /** Snabbmenyn under 🔊: byter svarssätt. Pågående lyssning avbryts så att inget gammalt svar dyker upp efteråt. */
+  const changeInputMode = (inputMode: InputMode) => {
+    if (listenRef.current) {
+      listenRef.current.cancel()
+      listenRef.current = null
+      setListening(false)
+    }
+    void onUpdatePlayer({ inputMode })
   }
 
   // Byts kortet (eller lämnar man spelet) medan appen lyssnar avbryts lyssningen.
@@ -671,16 +703,23 @@ export function Game({ player, categories, photoVersion, onUpdatePlayer, onSetPr
         </button>
         <span className="level-badge">
           <LevelStairs level={player.level} t={t} onSelect={(level) => level !== player.level && void onUpdatePlayer({ level })} />
-          <CategoryIcons selected={player.categories} categories={categories} />
+          <CategoryIcons
+            selected={player.categories}
+            categories={categories}
+            counts={cardCounts}
+            t={t}
+            onChange={(selected) => void onUpdatePlayer({ categories: selected })}
+          />
         </span>
         <div className="topbar-actions">
-          <button
-            className="icon-btn"
-            aria-label={t.sound}
-            onClick={() => void onUpdatePlayer({ soundEnabled: !player.soundEnabled })}
-          >
-            {player.soundEnabled ? '🔊' : '🔇'}
-          </button>
+          <SoundButton
+            t={t}
+            soundEnabled={player.soundEnabled}
+            inputMode={player.inputMode}
+            voiceNote={voiceNote}
+            onToggleSound={() => void onUpdatePlayer({ soundEnabled: !player.soundEnabled })}
+            onInputMode={changeInputMode}
+          />
           <button className="icon-btn" aria-label={t.settings} onClick={() => {
               setPlaying(false)
               setShowSettings(true)

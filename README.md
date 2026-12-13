@@ -64,7 +64,9 @@ Utan `ABCCARD_ADMIN_PASSWORD` genereras ett slumpat lösenord som skrivs **en g�
   🖐️ Kroppsdelar, 🧚 Sagofigurer, 🎨 Färger, 👕 Kläder, 🔷 Former, 🪐 Planeter (alla åtta, Jorden och Saturnus som
   emoji, övriga som egna SVG-bilder), 🐶 Paw Patrol (namnen stavade som de låter på svenska, t.ex. SKAJ, RUBBEL;
   bilderna är emojis för figurens roll eller fordon), ✨ Övrigt och 🧒 Speldeltagare (se nedan). Under ⚙️ → *Kategorier* väljer spelaren en eller flera
-  kategorier, eller *Alla* (default). Valda kategorier visas som symboler överst i spelet.
+  kategorier, eller *Alla* (default). Valda kategorier visas som symboler överst i spelet (🗂️ = Alla), med en liten
+  siffra för antalet kort på vald nivå. **Håll inne symbolerna** (0,6 s, en linje fylls) så öppnas en meny med alla
+  kategorier och deras antal kort, samma val som i inställningarna; stäng med ✔️ eller ett tryck utanför.
 - **Bokstäver** 🔤 (för de yngsta, t.ex. 3-åringar): en specialkategori där varje kort är en enda bokstav och bilden är
   något som börjar på bokstaven (B = ⚽ boll, H = 🏠 hus, S = ☀️ sol). Ett kort per svensk bokstav A–Ö, nivå 1 och 2;
   Å, Ä, Ö och Y finns bara på svenska. I textläge visas bokstaven och ledtråden är bilder; i symbolläge visas bilden och
@@ -159,7 +161,9 @@ automatiskt). Systemets meny vid långt tryck (kopiera/markera) är avstängd p�
 ## Svara med rösten
 
 Välj svarsläge under ⚙️ → *Svara med*: **Klick** (ledtrådar och skrivfält), **Tal** (bara rösten) eller
-**Tal + klick**. Med Tal eller Tal + klick finns 🎤 under kortet. Rösten fungerar i både text- och symbolläge:
+**Tal + klick**. Snabbare under spelet: **håll inne 🔊** uppe till höger (0,6 s, en ring fylls) så öppnas en liten
+meny med 👆 / 🎤 / 👆🎤; ett kort tryck slår som vanligt av/på ljudet. En liten symbol i hörnet av 🔊 visar valt
+svarssätt: 👆 klick, 🎤 tal, 👆🎤 tal + klick. Med Tal eller Tal + klick finns 🎤 under kortet. Rösten fungerar i både text- och symbolläge:
 i textläge läser barnet ordet högt, i symbolläge benämner barnet bilden.
 
 **Tryck och prata – inga start- eller stoppord.** Barnet trycker på 🎤 (knappen blir röd och pulserar, och det står
@@ -443,6 +447,7 @@ Starta sedan appen som vanligt.
 | GET | `/api/categories?language=sv` | Kategorier med symbol |
 | GET | `/api/game/next?language=sv&level=1&excludeCardId=&categories=ANIMALS&categories=FRUIT` | Slumpa nästa kort (utan `categories` = alla) |
 | POST | `/api/game/next` | Som ovan men med `{language, level, excludeCardId, categories, shownCounts}`: kort som visats ofta i sessionen får mindre chans (vikt 1/(1+n)²) |
+| GET | `/api/game/counts?language=sv&level=2` | Antal kort per kategorikod på nivån, t.ex. `{"ANIMALS": 12}` (siffrorna vid kategorisymbolerna i spelet) |
 | GET | `/api/game/cards/{id}/hint?language=sv&mode=TEXT` | Ledtråd: bilder (`mode=TEXT`) eller ord (`mode=SYMBOL`) |
 | POST | `/api/game/answer` | Rätta svar: `{playerId, cardId, language}` plus `selectedCardId`, `typedText` eller `spokenAlternatives` (lista, högst 10; `spokenText` = ett alternativ) |
 | GET | `/api/cards` | Lista alla kort |

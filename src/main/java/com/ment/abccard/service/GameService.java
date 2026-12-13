@@ -137,6 +137,19 @@ public class GameService {
                         * (playerId != null && playerId.equals(t.getCard().getPlayerId()) ? OWN_CARD_FACTOR : 1.0)));
     }
 
+    /**
+     * Antal kort per kategori (kod → antal) för språk och nivå, dvs. hur många kort nästa kort kan väljas bland
+     * i varje kategori. Kategorier utan kort på nivån saknas i svaret.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Long> cardCounts(String language, int level) {
+        Map<String, Long> counts = new java.util.TreeMap<>();
+        for (Object[] row : cardTexts.countByCategory(language, level)) {
+            counts.put((String) row[0], ((Number) row[1]).longValue());
+        }
+        return counts;
+    }
+
     static boolean isLetterCard(Card card) {
         return card.getCategory() != null && Category.LETTERS.equals(card.getCategory().getCode());
     }

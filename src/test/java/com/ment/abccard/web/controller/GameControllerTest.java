@@ -131,6 +131,22 @@ class GameControllerTest {
     }
 
     @Test
+    void cardCountsPerCategory() throws Exception {
+        when(service.cardCounts("sv", 2)).thenReturn(Map.of("ANIMALS", 12L, "PAW_PATROL", 7L));
+
+        mvc.perform(get("/api/game/counts").param("language", "sv").param("level", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ANIMALS").value(12))
+                .andExpect(jsonPath("$.PAW_PATROL").value(7));
+    }
+
+    @Test
+    void cardCountsWithInvalidLevelIsBadRequest() throws Exception {
+        mvc.perform(get("/api/game/counts").param("language", "sv").param("level", "6"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void hintWithPicturesIsDefault() throws Exception {
         when(service.hint(1L, "sv", CardMode.TEXT)).thenReturn(List.of(
                 new HintOptionDto(1L, "☀️", null), new HintOptionDto(2L, "🐱", null)));
