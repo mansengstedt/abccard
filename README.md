@@ -13,6 +13,7 @@ en röst säger "Bravo, det var rätt!" och spelet går vidare till nästa kort.
 | Databas  | PostgreSQL (startas automatiskt via `compose.yaml`), Liquibase-migreringar |
 | Säkerhet | Spring Security: sessionsinloggning för administratör, CSRF-cookie `XSRF-TOKEN` → header `X-XSRF-TOKEN` |
 | Röst     | Web Speech API i webbläsaren (text-till-tal nu, taligenkänning förberett) |
+| PWA      | Manifest, ikoner och service worker (`vite-plugin-pwa`), se [Installera som PWA](#installera-som-pwa) |
 
 ## Starta
 
@@ -227,6 +228,7 @@ Layouten anpassar sig efter skärmens bredd, höjd och orientering:
 - **Installera på hemskärmen** (helskärm, egen ikon): Safari → Dela → *Lägg till på hemskärmen*, eller Chrome på
   Android → *Installera app*. Se `frontend/public/manifest.webmanifest` och ikonerna i `frontend/public/`.
   Testa på telefonen via `http://<datorns-ip>:5173` (samma nätverk), eller via ngrok utanför hemmanätet.
+  Fullständig PWA med service worker: se [Installera som PWA](#installera-som-pwa).
 
 ## Spela via ngrok
 
@@ -293,6 +295,68 @@ Bra att veta:
 - **Allt är publikt** för den som har adressen och lösenordet: spelet, barnens namn och foton. Använd även ett
   starkt administratörslösenord och stäng tunneln när ni inte spelar.
 - Utvecklingsservern (Vite) är inte gjord för produktion, men fungerar bra för att spela hemma via ngrok.
+
+## Installera som PWA
+
+Spelet är en **PWA (Progressive Web App)**. Den kan installeras på hemskärmen eller i dockan och körs då i ett eget
+fönster utan adressfält. Den består av tre delar:
+
+| Del | Var | Vad den gör |
+|-----|-----|-------------|
+| Manifest | `frontend/public/manifest.webmanifest` | Namn (*ABC-kort*/*ABC*), ikoner, färger, `display: standalone` |
+| Ikoner och Apple-taggar | `frontend/public/*.png`, `frontend/index.html` | Ikon på hemskärmen, helskärm och statusfält på iPhone/iPad |
+| Service worker | genereras av `vite-plugin-pwa` (`frontend/vite.config.ts`) vid `npm run build` | Cachar appens egna filer (html, js, css, ikoner), så att appen startar snabbt och kan installeras som app i Chrome |
+
+**Spelets data cachas aldrig.** Allt under `/api` (kort, spelare, presenter, inloggning, CSRF) går alltid till
+servern, och backend måste vara igång som vanligt. Service workern finns bara i **produktionsbygget**.
+`npm run dev` fungerar precis som förut, utan service worker.
+
+### Köra produktionsbygget (med service worker)
+
+```bash
+# 1. Databas och backend som vanligt (se Starta)
+# 2. Bygg och starta förhandsvisningen (port 4173, samma /api-proxy och ngrok-domäner som dev-servern)
+cd frontend
+npm run build
+npm run preview
+
+# 3. Lokalt: http://localhost:4173. Via ngrok: peka tunneln mot 4173 i stället för 5173
+ngrok http 4173 --url https://<din-domän>.ngrok-free.dev --traffic-policy-file ngrok/ngrok-policy.yml
+```
+
+Bygg om (`npm run build`) efter ändringar i frontenden. Med `registerType: 'autoUpdate'` hämtar installerade appar
+den nya versionen automatiskt när de öppnas, och den gamla service workern ersätts.
+
+### Installera
+
+| Plattform | Hur |
+|-----------|-----|
+| iPhone/iPad, Safari | Dela → *Lägg till på hemskärmen* (rekommenderas: taligenkänning fungerar i Safari) |
+| iPhone/iPad, Chrome | Dela → *Lägg till på hemskärmen* (iOS 16.4+). Taligenkänning fungerar inte i Chrome på iOS; det är inte provat om den fungerar i appen när den startas från hemskärmen. |
+| Android, Chrome | *Installera app* (erbjuds automatiskt) eller menyn → *Lägg till på startskärmen* |
+| Dator, Chrome/Edge | Installationsikonen i adressfältet |
+| Mac, Safari (macOS 14+) | Arkiv → *Lägg till i Dock* |
+
+### Var det fungerar
+
+| Adress | Spelet | Installation som PWA |
+|--------|--------|----------------------|
+| `http://localhost:5173` (dev) | Ja | Bara genväg, ingen service worker |
+| `http://localhost:4173` (preview) | Ja | Ja, localhost räknas som säker |
+| `http://<datorns-ip>:5173` eller `:4173` | Ja | Nej, service worker och mikrofon kräver https |
+| `https://<din-domän>.ngrok-free.dev` → 5173 | Ja | Bara genväg, ingen service worker |
+| `https://<din-domän>.ngrok-free.dev` → 4173 | Ja | Ja |
+
+### Bra att veta
+
+- **ngroks lösenord**: manifestlänken har `crossorigin="use-credentials"`. Annars hämtas manifestet utan
+  inloggningsuppgifter, nekas med 401 bakom ngroks basic auth, och installationen misslyckas.
+- **Egen lagring på iPhone/iPad**: en app på hemskärmen har egna cookies och egen lagring, skilda från Safari.
+  Lösenordet till ngrok och administratörens inloggning behöver anges en gång till i appen.
+- **Fast adress**: den installerade appen är knuten till sin adress. Använd den fasta ngrok-domänen (`--url`).
+- **Gammal version kvar?** Safari: Inställningar → Avancerat → Webbplatsdata, ta bort sajten. Chrome: DevTools →
+  Application → Service Workers → *Unregister*, och ladda om.
+- Mer bakgrund och begränsningar finns i `future/pwa.md` (lokal anteckning; `future/` undantas av git).
 
 ## Konfiguration i databasen (`game_setting`)
 

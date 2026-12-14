@@ -12,7 +12,8 @@
     <meta name="format-detection" content="telephone=no" />
 
     <!-- Installera på hemskärmen (iPhone/iPad och Android) och kör i helskärm -->
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- use-credentials: manifestet hämtas med inloggningsuppgifter, annars nekas det bakom ngroks lösenord (basic auth). -->
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
