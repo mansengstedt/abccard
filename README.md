@@ -290,8 +290,13 @@ Det som gör att det fungerar:
 
 Bra att veta:
 
-- **Varningssida**: på gratisplanen visar ngrok en varningssida första gången en webbläsare öppnar adressen.
-  Tryck *Visit Site*; därefter fungerar appen som vanligt i den webbläsaren.
+- **Varningssida** (ERR_NGROK_6024): på gratisplanen svarar ngrok på `GET` från en webbläsare med en varningssida
+  tills man tryckt *Visit Site* en gång i den webbläsaren. Appens API-anrop skickar headern
+  `ngrok-skip-browser-warning` och klarar sig utan, men foton (`<img>`) och appens egna filer gör det inte.
+  Med PWA:n installerad visar service workern appen från sin cache, så varningssidan syns aldrig och allt utom
+  API-anropen får varningssidan i stället. Öppna då `https://<din-domän>.ngrok-free.dev/api/settings` direkt i
+  webbläsaren (service workern släpper igenom `/api`), tryck *Visit Site* och gå sedan till startsidan.
+  En betald ngrok-plan tar bort varningssidan helt.
 - **Allt är publikt** för den som har adressen och lösenordet: spelet, barnens namn och foton. Använd även ett
   starkt administratörslösenord och stäng tunneln när ni inte spelar.
 - Utvecklingsservern (Vite) är inte gjord för produktion, men fungerar bra för att spela hemma via ngrok.

@@ -32,6 +32,10 @@ function csrfToken(): string | undefined {
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const method = (init.method ?? 'GET').toUpperCase()
   const headers = new Headers(init.headers)
+  // Gratisplanen hos ngrok svarar annars på GET-anrop från webbläsaren med en varningssida (ERR_NGROK_6024) i stället
+  // för JSON. Värdet spelar ingen roll, och headern skadar inte utan ngrok. Gäller bara fetch: <img> (foton) och
+  // själva sidan behöver att man tryckt "Visit Site" en gång (se README, "Spela via ngrok").
+  headers.set('ngrok-skip-browser-warning', '1')
   if (method !== 'GET' && method !== 'HEAD') {
     const token = csrfToken()
     if (token) headers.set('X-XSRF-TOKEN', token)
